@@ -145,7 +145,7 @@ export default function SidebarTree({
     parentId?: number | null;
     position: number;
   }) => {
-    const [{ isDragging }, drag, dragPreview] = useDrag({
+    const [{ isDragging }, drag] = useDrag({
       type: 'tree-item',
       item: (): DragItem => ({ item, type }),
       collect: (monitor) => ({
@@ -196,18 +196,32 @@ export default function SidebarTree({
     });
 
     // Drop zone for into folder (folders only)
-    const [{ isOverInto }, dropInto] = useDrop({
+    const [{ isOverInto, canDropInto }, dropInto] = useDrop({
       accept: 'tree-item',
-      canDrop: () => type === 'folder',
-      hover: () => {
-        if (type === 'folder') {
-          setDropTarget({ parentId: item.id, position: 0, type: 'into' });
+      canDrop: (draggedItem: DragItem) => {
+        // Can't drop on itself or if not a folder
+        if (type !== 'folder') return false;
+        if (draggedItem.item.id === item.id) return false;
+        
+        // Can't drop a folder into its own child
+        if ('parentId' in draggedItem.item) {
+          const checkCircular = (folderId: number): boolean => {
+            const children = folders.filter(f => f.parentId === folderId);
+            for (const child of children) {
+              if (child.id === item.id) return true;
+              if (checkCircular(child.id)) return true;
+            }
+            return false;
+          };
+          return !checkCircular(draggedItem.item.id);
         }
+        
+        return true;
       },
       drop: (draggedItem: DragItem) => {
-        if (draggedItem.item.id === item.id || type !== 'folder') return;
+        if (type !== 'folder') return;
         
-        // Get existing items in the target folder
+        // Move item into this folder
         const isFolder = 'parentId' in draggedItem.item;
         
         if (isFolder) {
@@ -219,10 +233,14 @@ export default function SidebarTree({
           onMoveItem(draggedItem.item, item.id, folderCount + existingSnippets.length);
         }
         
-        setDropTarget(null);
+        // Expand the folder to show the moved item
+        const newExpanded = new Set(expandedFolders);
+        newExpanded.add(item.id);
+        setExpandedFolders(newExpanded);
       },
       collect: (monitor) => ({
         isOverInto: monitor.isOver() && monitor.canDrop(),
+        canDropInto: monitor.canDrop(),
       }),
     });
 
@@ -253,25 +271,30 @@ export default function SidebarTree({
             )}
           </div>
 
-          {/* Folder item */}
-          <div
-            ref={(node) => {
-              drag(node);
-              dropInto(node);
-            }}
-            className={`group flex items-center py-1 px-2 rounded cursor-pointer transition-all ${
-              isSelected ? 'bg-blue-100' : 'hover:bg-gray-100'
-            } ${isDragging ? 'opacity-50' : ''} ${isOverInto ? 'bg-blue-200 ring-2 ring-blue-500 shadow-lg scale-105' : ''}`}
-            style={{ paddingLeft: `${depth * 16 + 8}px` }}
-            onClick={(e) => {
-              e.stopPropagation();
-              onFolderSelect(folder);
-            }}
-            onDoubleClick={() => onFolderOpen(folder)}
-            onContextMenu={(e) => onContextMenu(e, folder, 'folder')}
-          >
-            <button
-              className="p-0.5 hover:bg-gray-200 rounded mr-1"
+          {/* Folder item container */}
+          <div className="relative">
+            <div
+              ref={(node) => {
+                if (node) {
+                  drag(node);
+                  dropInto(node);
+                }
+              }}
+              className={`group flex items-center py-1 px-2 rounded cursor-pointer transition-all duration-200 ${
+                isSelected ? 'bg-blue-100' : 'hover:bg-gray-100'
+              } ${isDragging ? 'opacity-50' : ''} ${
+                isOverInto ? 'bg-blue-200 ring-2 ring-blue-500 shadow-lg transform scale-[1.02]' : ''
+              }`}
+              style={{ paddingLeft: `${depth * 16 + 8}px` }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onFolderSelect(folder);
+              }}
+              onDoubleClick={() => onFolderOpen(folder)}
+              onContextMenu={(e) => onContextMenu(e, folder, 'folder')}
+            >
+            <div
+              className="p-0.5 hover:bg-gray-200 rounded mr-1 cursor-pointer"
               onClick={(e) => toggleFolder(folder.id, e)}
             >
               {hasChildren ? (
@@ -279,7 +302,7 @@ export default function SidebarTree({
               ) : (
                 <div className="w-3 h-3" />
               )}
-            </button>
+            </div>
             
             {isExpanded ? (
               <FolderOpen className="w-4 h-4 text-amber-600 mr-2 flex-shrink-0" />
@@ -315,15 +338,28 @@ export default function SidebarTree({
               </span>
             )}
             
-            <button
-              className="opacity-0 group-hover:opacity-100 p-1 hover:bg-gray-200 rounded transition-opacity"
+            <div
+              className="opacity-0 group-hover:opacity-100 p-1 hover:bg-gray-200 rounded transition-opacity cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation();
                 onContextMenu(e as any, folder, 'folder');
               }}
             >
               <MoreVertical className="w-3 h-3" />
-            </button>
+            </div>
+            </div>
+            
+            {/* Visual drop indicator overlay */}
+            {isOverInto && (
+              <div className="absolute inset-0 bg-blue-500 bg-opacity-10 rounded pointer-events-none" 
+                   style={{ marginLeft: `${depth * 16 + 4}px`, marginRight: '4px' }}>
+                <div className="h-full flex items-center justify-center">
+                  <span className="text-xs font-medium text-blue-700 bg-blue-100 px-2 py-0.5 rounded">
+                    Drop to move into folder
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Children */}
@@ -423,15 +459,15 @@ export default function SidebarTree({
               </span>
             )}
             
-            <button
-              className="opacity-0 group-hover:opacity-100 p-1 hover:bg-gray-200 rounded transition-opacity"
+            <div
+              className="opacity-0 group-hover:opacity-100 p-1 hover:bg-gray-200 rounded transition-opacity cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation();
                 onContextMenu(e as any, snippet, 'snippet');
               }}
             >
               <MoreVertical className="w-3 h-3" />
-            </button>
+            </div>
           </div>
 
           {/* Drop zone after */}

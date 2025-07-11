@@ -159,6 +159,29 @@ export default function Home() {
     setContextMenu(null);
   };
 
+  const handleSnippetDuplicate = () => {
+    if (selectedSnippet) {
+      createSnippet.mutate({
+        ...selectedSnippet,
+        title: `${selectedSnippet.title} (Copy)`,
+        id: undefined,
+      });
+    }
+  };
+
+  const handleSnippetDelete = () => {
+    if (selectedSnippet) {
+      deleteSnippet.mutate(selectedSnippet.id);
+      setSelectedSnippet(null);
+    }
+  };
+
+  const handleSnippetEditFromTopBar = () => {
+    if (selectedSnippet) {
+      handleEditSnippet(selectedSnippet);
+    }
+  };
+
   // Handle snippet editing
   const handleEditSnippet = (snippet: Snippet) => {
     setEditingSnippet(snippet);
@@ -286,6 +309,10 @@ export default function Home() {
         onGridModeChange={setGridMode}
         gridSize={gridSize}
         onGridSizeChange={setGridSize}
+        selectedSnippet={selectedSnippet}
+        onSnippetEdit={handleSnippetEditFromTopBar}
+        onSnippetDelete={handleSnippetDelete}
+        onSnippetDuplicate={handleSnippetDuplicate}
       />
       
       <div className="flex-1 flex overflow-hidden">

@@ -2,11 +2,13 @@
 
 ## Overview
 
-This is a full-stack web application built with React/TypeScript on the frontend and Express.js on the backend. The application appears to be a snippet management system with a visual canvas interface, similar to a digital corkboard or scrivener-style writing tool. Users can organize text snippets and folders in a hierarchical structure with drag-and-drop functionality on a visual canvas.
+This is a full-stack web application built with React/TypeScript on the frontend and Express.js on the backend. The application is "Snippetree" - a next-generation personal information manager inspired by TreePad organizer, designed for writers and content developers. Users can organize text snippets and folders in a hierarchical structure with drag-and-drop functionality on a visual canvas, combining hierarchical note management with a freeform drag-and-drop canvas interface.
 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+Must strictly follow Technical Design Specification document for all sidebar tree features.
+Sidebar should work exactly like browser bookmarks with full drag-and-drop, rename, move, and customization features.
 
 ## System Architecture
 
@@ -86,3 +88,19 @@ The application is configured for deployment with:
 - **Development Mode**: Vite dev server with HMR for frontend, tsx for server hot reloading
 
 The build process creates a single deployable package with both frontend and backend bundled together, suitable for platforms like Replit, Vercel, or similar hosting services.
+
+## Recent Changes
+
+### TopBar Restructure (January 2025)
+- ✓ Implemented two-tier TopBar structure with main controls on top tier and canvas/breadcrumb controls on second tier
+- ✓ Added context-sensitive function buttons that appear when snippet cards are selected (Edit, Duplicate, Delete)
+- ✓ Moved Canvas settings (Grid controls, Zoom, etc.) to second level of TopBar to align with Sidebar Tree section
+- ✓ Added "Canvas View" label with Snap and Insert buttons for better UX
+- ✓ Implemented faint gridlines with customizable grid sizes (Compact, Normal, Large, X-Large)
+- ✓ Grid lines appear/disappear based on Grid mode toggle with snap-to-grid functionality
+
+### Grid System Implementation
+- ✓ Grid mode toggle with visual feedback (faint background gridlines)
+- ✓ Customizable grid sizes: 10px (Compact), 20px (Normal), 30px (Large), 40px (X-Large)
+- ✓ Snap-to-grid functionality that uses selected grid size for positioning
+- ✓ Dynamic grid visualization using CSS background-image gradients

@@ -37,7 +37,26 @@ export function useSnippets(projectId: number) {
       const response = await apiRequest('PATCH', `/api/folders/${id}`, data);
       return response.json();
     },
-    onSuccess: () => {
+    onMutate: async ({ id, ...data }) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ['/api/projects', projectId, 'folders'] });
+
+      // Snapshot the previous value
+      const previousFolders = queryClient.getQueryData(['/api/projects', projectId, 'folders']);
+
+      // Optimistically update to the new value
+      queryClient.setQueryData(['/api/projects', projectId, 'folders'], (old: any[]) =>
+        old?.map(folder => folder.id === id ? { ...folder, ...data } : folder) || []
+      );
+
+      return { previousFolders };
+    },
+    onError: (err, variables, context) => {
+      if (context?.previousFolders) {
+        queryClient.setQueryData(['/api/projects', projectId, 'folders'], context.previousFolders);
+      }
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/projects', projectId, 'folders'] });
     },
   });
@@ -67,7 +86,28 @@ export function useSnippets(projectId: number) {
       const response = await apiRequest('PATCH', `/api/snippets/${id}`, data);
       return response.json();
     },
-    onSuccess: () => {
+    onMutate: async ({ id, ...data }) => {
+      // Cancel any outgoing refetches (so they don't overwrite our optimistic update)
+      await queryClient.cancelQueries({ queryKey: ['/api/projects', projectId, 'snippets'] });
+
+      // Snapshot the previous value
+      const previousSnippets = queryClient.getQueryData(['/api/projects', projectId, 'snippets']);
+
+      // Optimistically update to the new value
+      queryClient.setQueryData(['/api/projects', projectId, 'snippets'], (old: any[]) =>
+        old?.map(snippet => snippet.id === id ? { ...snippet, ...data } : snippet) || []
+      );
+
+      // Return a context with the previous and new snippet
+      return { previousSnippets };
+    },
+    onError: (err, variables, context) => {
+      // If the mutation fails, use the context we returned above
+      if (context?.previousSnippets) {
+        queryClient.setQueryData(['/api/projects', projectId, 'snippets'], context.previousSnippets);
+      }
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/projects', projectId, 'snippets'] });
     },
   });

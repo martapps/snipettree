@@ -12,6 +12,8 @@ interface CanvasProps {
   selectedFolder: Folder | null;
   selectedSnippet: Snippet | null;
   zoom: number;
+  gridMode?: boolean;
+  gridSize?: number;
   onFolderOpen: (folder: Folder) => void;
   onSnippetEdit: (snippet: Snippet) => void;
   onContextMenu: (e: React.MouseEvent, item: Folder | Snippet, type: 'folder' | 'snippet') => void;
@@ -25,13 +27,14 @@ export default function Canvas({
   selectedFolder,
   selectedSnippet,
   zoom,
+  gridMode = false,
+  gridSize = 20,
   onFolderOpen,
   onSnippetEdit,
   onContextMenu,
   onUpdateFolder,
   onUpdateSnippet,
 }: CanvasProps) {
-  const [gridMode, setGridMode] = useState(true);
   const [snapToGrid, setSnapToGrid] = useState(true);
   const [draggedItem, setDraggedItem] = useState<{ id: number; type: 'folder' | 'snippet' } | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -67,8 +70,8 @@ export default function Canvas({
           const y = (offset.y - canvasRect.top) / (zoom / 100);
           
           // Snap to grid if enabled
-          const finalX = snapToGrid ? Math.round(x / 20) * 20 : x;
-          const finalY = snapToGrid ? Math.round(y / 20) * 20 : y;
+          const finalX = snapToGrid ? Math.round(x / gridSize) * gridSize : x;
+          const finalY = snapToGrid ? Math.round(y / gridSize) * gridSize : y;
           
           if (item.type === 'folder') {
             onUpdateFolder(item.id, { canvasX: finalX, canvasY: finalY });
@@ -118,22 +121,12 @@ export default function Canvas({
         
         <div className="flex items-center space-x-3">
           <span className="text-xs text-gray-500">{itemCount} items</span>
-          <div className="flex items-center space-x-1">
-            <Button
-              size="sm"
-              variant={gridMode ? "default" : "ghost"}
-              onClick={() => setGridMode(true)}
-            >
-              <Grid className="w-4 h-4" />
-            </Button>
-            <Button
-              size="sm"
-              variant={!gridMode ? "default" : "ghost"}
-              onClick={() => setGridMode(false)}
-            >
-              <List className="w-4 h-4" />
-            </Button>
-          </div>
+          {gridMode && (
+            <span className="text-xs text-gray-500">Grid: {gridSize}px</span>
+          )}
+          <span className="text-xs text-gray-500">
+            Snap: {snapToGrid ? 'On' : 'Off'}
+          </span>
         </div>
       </div>
       
@@ -143,10 +136,19 @@ export default function Canvas({
           canvasRef.current = node;
           drop(node);
         }}
-        className="flex-1 overflow-auto corkboard-texture canvas-grid relative"
+        className={`flex-1 overflow-auto corkboard-texture relative ${
+          gridMode ? 'canvas-grid' : ''
+        }`}
         style={{
           transform: `scale(${zoom / 100})`,
           transformOrigin: 'top left',
+          ...(gridMode && {
+            backgroundImage: `
+              linear-gradient(to right, rgba(0,0,0,0.1) 1px, transparent 1px),
+              linear-gradient(to bottom, rgba(0,0,0,0.1) 1px, transparent 1px)
+            `,
+            backgroundSize: `${gridSize}px ${gridSize}px`,
+          }),
         }}
       >
         <div className="min-w-full min-h-full p-8" style={{ width: '200%', height: '200%' }}>

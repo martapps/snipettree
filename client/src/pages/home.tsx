@@ -23,6 +23,8 @@ export default function Home() {
   const [breadcrumb, setBreadcrumb] = useState<string[]>(["Project"]);
   const [zoom, setZoom] = useState(100);
   const [showSettings, setShowSettings] = useState(false);
+  const [gridMode, setGridMode] = useState(false);
+  const [gridSize, setGridSize] = useState(20);
   const [editingSnippet, setEditingSnippet] = useState<Snippet | null>(null);
   const [contextMenu, setContextMenu] = useState<{
     x: number;
@@ -280,6 +282,10 @@ export default function Home() {
         onExport={handleExport}
         onRepaginate={handleRepaginate}
         onToggleSettings={() => setShowSettings(!showSettings)}
+        gridMode={gridMode}
+        onGridModeChange={setGridMode}
+        gridSize={gridSize}
+        onGridSizeChange={setGridSize}
       />
       
       <div className="flex-1 flex overflow-hidden">
@@ -318,6 +324,8 @@ export default function Home() {
           selectedFolder={selectedFolder}
           selectedSnippet={selectedSnippet}
           zoom={zoom}
+          gridMode={gridMode}
+          gridSize={gridSize}
           onFolderOpen={handleFolderOpen}
           onSnippetEdit={handleEditSnippet}
           onContextMenu={handleContextMenu}

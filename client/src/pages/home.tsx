@@ -75,6 +75,36 @@ export default function Home() {
   const handleZoomIn = () => setZoom(Math.min(250, zoom + 25));
   const handleZoomOut = () => setZoom(Math.max(10, zoom - 25));
 
+  // Handle moving items in the sidebar
+  const handleMoveItem = (item: Folder | Snippet, targetFolderId: number | null, position: number) => {
+    if ('parentId' in item) {
+      // Moving a folder
+      updateFolder.mutate({
+        id: item.id,
+        parentId: targetFolderId,
+        position: position,
+      });
+    } else {
+      // Moving a snippet
+      updateSnippet.mutate({
+        id: item.id,
+        folderId: targetFolderId,
+        position: position,
+      });
+    }
+  };
+
+  // Handle deleting items
+  const handleDeleteFolder = (id: number) => {
+    deleteFolder.mutate(id);
+    setContextMenu(null);
+  };
+
+  const handleDeleteSnippet = (id: number) => {
+    deleteSnippet.mutate(id);
+    setContextMenu(null);
+  };
+
   // Handle snippet editing
   const handleEditSnippet = (snippet: Snippet) => {
     setEditingSnippet(snippet);
@@ -223,6 +253,11 @@ export default function Home() {
             content: "",
             position: snippets?.length || 0,
           })}
+          onUpdateFolder={(id, updates) => updateFolder.mutate({ id, ...updates })}
+          onUpdateSnippet={(id, updates) => updateSnippet.mutate({ id, ...updates })}
+          onDeleteFolder={handleDeleteFolder}
+          onDeleteSnippet={handleDeleteSnippet}
+          onMoveItem={handleMoveItem}
         />
         
         <Canvas

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Input } from "@/components/ui/input";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { 
   Folder, 
@@ -8,8 +9,14 @@ import {
   FileText, 
   ChevronLeft, 
   Plus,
-  FolderPlus
+  FolderPlus,
+  Edit,
+  Trash2,
+  Move,
+  Download,
+  Upload
 } from "lucide-react";
+import { useDrag, useDrop } from 'react-dnd';
 import type { Folder as FolderType, Snippet } from "@shared/schema";
 
 interface SidebarProps {
@@ -23,6 +30,11 @@ interface SidebarProps {
   onContextMenu: (e: React.MouseEvent, item: FolderType | Snippet, type: 'folder' | 'snippet') => void;
   onCreateFolder: (parentId?: number) => void;
   onCreateSnippet: () => void;
+  onUpdateFolder: (id: number, updates: Partial<FolderType>) => void;
+  onUpdateSnippet: (id: number, updates: Partial<Snippet>) => void;
+  onDeleteFolder: (id: number) => void;
+  onDeleteSnippet: (id: number) => void;
+  onMoveItem: (item: FolderType | Snippet, targetFolderId: number | null, position: number) => void;
 }
 
 export default function Sidebar({
@@ -36,9 +48,17 @@ export default function Sidebar({
   onContextMenu,
   onCreateFolder,
   onCreateSnippet,
+  onUpdateFolder,
+  onUpdateSnippet,
+  onDeleteFolder,
+  onDeleteSnippet,
+  onMoveItem,
 }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [expandedFolders, setExpandedFolders] = useState<Set<number>>(new Set());
+  const [editingItem, setEditingItem] = useState<{ id: number; type: 'folder' | 'snippet'; value: string } | null>(null);
+  const [dragOverItem, setDragOverItem] = useState<{ id: number; type: 'folder' | 'snippet'; position: 'before' | 'after' } | null>(null);
+  const editInputRef = useRef<HTMLInputElement>(null);
 
   const toggleFolder = (folderId: number) => {
     const newExpanded = new Set(expandedFolders);
@@ -48,6 +68,36 @@ export default function Sidebar({
       newExpanded.add(folderId);
     }
     setExpandedFolders(newExpanded);
+  };
+
+  const startEditing = (item: FolderType | Snippet, type: 'folder' | 'snippet') => {
+    const name = type === 'folder' ? (item as FolderType).name : (item as Snippet).title;
+    setEditingItem({ id: item.id, type, value: name });
+    // Focus the input after state update
+    setTimeout(() => editInputRef.current?.focus(), 0);
+  };
+
+  const saveEdit = () => {
+    if (!editingItem) return;
+    
+    if (editingItem.type === 'folder') {
+      onUpdateFolder(editingItem.id, { name: editingItem.value });
+    } else {
+      onUpdateSnippet(editingItem.id, { title: editingItem.value });
+    }
+    setEditingItem(null);
+  };
+
+  const cancelEdit = () => {
+    setEditingItem(null);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      saveEdit();
+    } else if (e.key === 'Escape') {
+      cancelEdit();
+    }
   };
 
   const buildFolderTree = (parentId?: number): (FolderType | Snippet)[] => {
@@ -66,12 +116,99 @@ export default function Sidebar({
     return items.sort((a, b) => a.position - b.position);
   };
 
-  const renderTreeItem = (item: FolderType | Snippet, depth: number = 0) => {
-    const isFolder = 'parentId' in item;
-    const isSelected = isFolder 
+  // Draggable tree item component
+  const DraggableTreeItem = ({ item, depth, type }: { item: FolderType | Snippet; depth: number; type: 'folder' | 'snippet' }) => {
+    const [{ isDragging }, drag] = useDrag({
+      type: 'tree-item',
+      item: () => ({ item, type }),
+      collect: (monitor) => ({
+        isDragging: monitor.isDragging(),
+      }),
+    });
+
+    const [{ isOver, canDrop }, drop] = useDrop({
+      accept: 'tree-item',
+      drop: (draggedItem: { item: FolderType | Snippet; type: 'folder' | 'snippet' }) => {
+        // Handle the drop logic here
+        if (draggedItem.item.id === item.id) return;
+        
+        // Calculate the position and target folder
+        const targetFolderId = type === 'folder' ? item.id : null;
+        const position = item.position;
+        
+        onMoveItem(draggedItem.item, targetFolderId, position);
+      },
+      collect: (monitor) => ({
+        isOver: monitor.isOver(),
+        canDrop: monitor.canDrop(),
+      }),
+    });
+
+    const isSelected = type === 'folder' 
       ? selectedFolder?.id === item.id
       : selectedSnippet?.id === item.id;
 
+    const isEditing = editingItem?.id === item.id && editingItem?.type === type;
+
+    return (
+      <div 
+        ref={(node) => drag(drop(node))} 
+        className={`tree-item flex items-center space-x-2 px-2 py-1.5 rounded-md cursor-pointer transition-colors ${
+          isSelected 
+            ? 'bg-blue-100 border-l-3 border-blue-500' 
+            : 'hover:bg-gray-100'
+        } ${isDragging ? 'opacity-50' : ''} ${isOver && canDrop ? 'bg-blue-50' : ''}`}
+        style={{ paddingLeft: `${depth * 16 + 8}px` }}
+        onClick={() => type === 'folder' ? onFolderSelect(item as FolderType) : onSnippetSelect(item as Snippet)}
+        onDoubleClick={() => type === 'folder' ? onFolderOpen(item as FolderType) : startEditing(item, type)}
+        onContextMenu={(e) => onContextMenu(e, item, type)}
+      >
+        {type === 'folder' ? (
+          <Folder className="w-4 h-4 text-cork-400" />
+        ) : (
+          <FileText className={`w-4 h-4 ${getColorClass((item as Snippet).color)}`} />
+        )}
+        
+        {isEditing ? (
+          <Input
+            ref={editInputRef}
+            value={editingItem.value}
+            onChange={(e) => setEditingItem({ ...editingItem, value: e.target.value })}
+            onKeyDown={handleKeyDown}
+            onBlur={saveEdit}
+            className="flex-1 h-6 text-sm"
+            autoFocus
+          />
+        ) : (
+          <span className="text-sm text-gray-700 flex-1 truncate">
+            {type === 'folder' ? (item as FolderType).name : (item as Snippet).title}
+          </span>
+        )}
+        
+        <span className="text-xs text-gray-500">
+          {type === 'folder' ? 
+            `(${folders.filter(f => f.parentId === item.id).length + snippets.filter(s => s.folderId === item.id).length})` :
+            (item as Snippet).pageNumber
+          }
+        </span>
+      </div>
+    );
+  };
+
+  const getColorClass = (color: string) => {
+    const colorMap = {
+      '#3B82F6': 'text-blue-400',
+      '#10B981': 'text-green-400',
+      '#8B5CF6': 'text-purple-400',
+      '#F59E0B': 'text-orange-400',
+      '#EF4444': 'text-red-400',
+    };
+    return colorMap[color as keyof typeof colorMap] || 'text-blue-400';
+  };
+
+  const renderTreeItem = (item: FolderType | Snippet, depth: number = 0) => {
+    const isFolder = 'parentId' in item;
+    
     if (isFolder) {
       const folder = item as FolderType;
       const isExpanded = expandedFolders.has(folder.id);
@@ -82,19 +219,9 @@ export default function Sidebar({
       return (
         <div key={`folder-${folder.id}`}>
           <Collapsible open={isExpanded} onOpenChange={() => toggleFolder(folder.id)}>
-            <div
-              className={`tree-item flex items-center space-x-2 px-2 py-1.5 rounded-md cursor-pointer transition-colors ${
-                isSelected 
-                  ? 'bg-blue-100 border-l-3 border-blue-500' 
-                  : 'hover:bg-gray-100'
-              }`}
-              style={{ paddingLeft: `${depth * 16 + 8}px` }}
-              onClick={() => onFolderSelect(folder)}
-              onDoubleClick={() => onFolderOpen(folder)}
-              onContextMenu={(e) => onContextMenu(e, folder, 'folder')}
-            >
+            <div className="flex items-center">
               <CollapsibleTrigger asChild>
-                <button className="p-0 border-0 bg-transparent">
+                <button className="p-1 hover:bg-gray-100 rounded mr-1">
                   {isExpanded ? (
                     <FolderOpen className="w-4 h-4 text-cork-500" />
                   ) : (
@@ -102,23 +229,20 @@ export default function Sidebar({
                   )}
                 </button>
               </CollapsibleTrigger>
-              <span className="text-sm font-medium text-gray-800 flex-1">
-                {folder.name}
-              </span>
-              <span className="text-xs text-gray-500">
-                ({hasChildren ? childFolders.length + folderSnippets.length : 0})
-              </span>
+              <div className="flex-1">
+                <DraggableTreeItem item={folder} depth={depth} type="folder" />
+              </div>
             </div>
             
             {hasChildren && (
               <CollapsibleContent>
                 <div className="ml-4">
                   {/* Render child folders */}
-                  {childFolders.map(childFolder => 
+                  {childFolders.sort((a, b) => a.position - b.position).map(childFolder => 
                     renderTreeItem(childFolder, depth + 1)
                   )}
                   {/* Render snippets in this folder */}
-                  {folderSnippets.map(snippet => 
+                  {folderSnippets.sort((a, b) => a.position - b.position).map(snippet => 
                     renderTreeItem(snippet, depth + 1)
                   )}
                 </div>
@@ -129,33 +253,9 @@ export default function Sidebar({
       );
     } else {
       const snippet = item as Snippet;
-      const colorClass = {
-        '#3B82F6': 'text-blue-400',
-        '#10B981': 'text-green-400',
-        '#8B5CF6': 'text-purple-400',
-        '#F59E0B': 'text-orange-400',
-        '#EF4444': 'text-red-400',
-      }[snippet.color] || 'text-blue-400';
-
       return (
-        <div
-          key={`snippet-${snippet.id}`}
-          className={`tree-item flex items-center space-x-2 px-2 py-1.5 rounded-md cursor-pointer transition-colors ${
-            isSelected 
-              ? 'bg-blue-100 border-l-3 border-blue-500' 
-              : 'hover:bg-gray-100'
-          }`}
-          style={{ paddingLeft: `${depth * 16 + 8}px` }}
-          onClick={() => onSnippetSelect(snippet)}
-          onContextMenu={(e) => onContextMenu(e, snippet, 'snippet')}
-        >
-          <FileText className={`w-4 h-4 ${colorClass}`} />
-          <span className="text-sm text-gray-700 flex-1 truncate">
-            {snippet.title}
-          </span>
-          <span className="text-xs text-gray-500">
-            {snippet.pageNumber}
-          </span>
+        <div key={`snippet-${snippet.id}`}>
+          <DraggableTreeItem item={snippet} depth={depth} type="snippet" />
         </div>
       );
     }

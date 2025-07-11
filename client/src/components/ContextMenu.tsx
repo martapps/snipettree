@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Card } from "@/components/ui/card";
-import { Edit, Copy, ArrowRight, Palette, Trash } from "lucide-react";
+import { Edit, Copy, ArrowRight, Palette, Trash, FolderPlus, Plus, Upload, Download } from "lucide-react";
 import type { Folder, Snippet } from "@shared/schema";
 
 interface ContextMenuProps {
@@ -11,6 +11,13 @@ interface ContextMenuProps {
   onClose: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  onRename?: () => void;
+  onAddFolder?: () => void;
+  onAddSnippet?: () => void;
+  onImport?: () => void;
+  onExport?: () => void;
+  onMove?: () => void;
+  onChangeColor?: () => void;
 }
 
 export default function ContextMenu({
@@ -21,6 +28,13 @@ export default function ContextMenu({
   onClose,
   onEdit,
   onDelete,
+  onRename,
+  onAddFolder,
+  onAddSnippet,
+  onImport,
+  onExport,
+  onMove,
+  onChangeColor,
 }: ContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -48,43 +62,60 @@ export default function ContextMenu({
 
   if (!item || !type) return null;
 
-  const menuItems = [
-    {
-      icon: Edit,
-      label: 'Edit',
-      onClick: onEdit,
-    },
-    {
-      icon: Copy,
-      label: 'Duplicate',
-      onClick: () => {
-        // TODO: Implement duplicate functionality
-        onClose();
+  const menuItems = [];
+
+  // Common actions for both folders and snippets
+  menuItems.push({
+    icon: Edit,
+    label: type === 'folder' ? 'Rename' : 'Edit',
+    onClick: onRename || onEdit,
+  });
+
+  if (type === 'folder') {
+    // Folder-specific actions
+    menuItems.push(
+      {
+        icon: FolderPlus,
+        label: 'Add Subfolder',
+        onClick: onAddFolder || (() => onClose()),
       },
-    },
+      {
+        icon: Plus,
+        label: 'Add Snippet',
+        onClick: onAddSnippet || (() => onClose()),
+      },
+      {
+        icon: Upload,
+        label: 'Import File',
+        onClick: onImport || (() => onClose()),
+      },
+      {
+        icon: Download,
+        label: 'Export Folder',
+        onClick: onExport || (() => onClose()),
+      }
+    );
+  }
+
+  // Common actions continued
+  menuItems.push(
     {
       icon: ArrowRight,
       label: 'Move to...',
-      onClick: () => {
-        // TODO: Implement move functionality
-        onClose();
-      },
+      onClick: onMove || (() => onClose()),
     },
     {
       icon: Palette,
       label: 'Change Color',
-      onClick: () => {
-        // TODO: Implement color change functionality
-        onClose();
-      },
+      onClick: onChangeColor || (() => onClose()),
     },
     {
       icon: Trash,
       label: 'Delete',
       onClick: onDelete,
       className: 'text-red-600 hover:bg-red-50',
-    },
-  ];
+    }
+  );
 
   return (
     <Card

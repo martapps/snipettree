@@ -6,6 +6,8 @@ import Canvas from "@/components/Canvas";
 import SettingsPanel from "@/components/SettingsPanel";
 import EditSnippetModal from "@/components/EditSnippetModal";
 import ContextMenu from "@/components/ContextMenu";
+import ColorPicker from "@/components/ColorPicker";
+import FolderSelector from "@/components/FolderSelector";
 import { useToast } from "@/hooks/use-toast";
 import { useSnippets } from "@/hooks/useSnippets";
 import type { Folder, Snippet } from "@shared/schema";
@@ -27,6 +29,18 @@ export default function Home() {
     y: number;
     item: Folder | Snippet | null;
     type: 'folder' | 'snippet' | null;
+  } | null>(null);
+  const [colorPicker, setColorPicker] = useState<{
+    x: number;
+    y: number;
+    item: Folder | Snippet;
+    type: 'folder' | 'snippet';
+  } | null>(null);
+  const [folderSelector, setFolderSelector] = useState<{
+    x: number;
+    y: number;
+    item: Folder | Snippet;
+    type: 'folder' | 'snippet';
   } | null>(null);
 
   // Custom hooks
@@ -397,32 +411,23 @@ export default function Home() {
             setContextMenu(null);
           }}
           onMove={() => {
-            toast({
-              title: "Move Item",
-              description: "Drag and drop the item to move it to a different location.",
-            });
+            if (contextMenu.item && contextMenu.type) {
+              setFolderSelector({
+                x: contextMenu.x,
+                y: contextMenu.y,
+                item: contextMenu.item,
+                type: contextMenu.type,
+              });
+            }
             setContextMenu(null);
           }}
           onChangeColor={() => {
-            const colors = ['#3B82F6', '#10B981', '#8B5CF6', '#F59E0B', '#EF4444', '#8B4513'];
-            const colorNames = ['Blue', 'Green', 'Purple', 'Orange', 'Red', 'Brown'];
-            const currentColor = contextMenu.type === 'snippet' 
-              ? (contextMenu.item as Snippet).color 
-              : (contextMenu.item as Folder).color;
-            
-            const currentIndex = colors.indexOf(currentColor);
-            const newIndex = (currentIndex + 1) % colors.length;
-            const newColor = colors[newIndex];
-            
-            if (contextMenu.item) {
-              if (contextMenu.type === 'folder') {
-                updateFolder.mutate({ id: contextMenu.item.id, color: newColor });
-              } else {
-                updateSnippet.mutate({ id: contextMenu.item.id, color: newColor });
-              }
-              toast({
-                title: "Color Changed",
-                description: `Changed color to ${colorNames[newIndex]}`,
+            if (contextMenu.item && contextMenu.type) {
+              setColorPicker({
+                x: contextMenu.x,
+                y: contextMenu.y,
+                item: contextMenu.item,
+                type: contextMenu.type,
               });
             }
             setContextMenu(null);
@@ -437,6 +442,46 @@ export default function Home() {
             }
             setContextMenu(null);
           }}
+        />
+      )}
+
+      {colorPicker && (
+        <ColorPicker
+          x={colorPicker.x}
+          y={colorPicker.y}
+          currentColor={colorPicker.type === 'snippet' 
+            ? (colorPicker.item as Snippet).color 
+            : (colorPicker.item as Folder).color || '#3B82F6'
+          }
+          onSelectColor={(color) => {
+            if (colorPicker.type === 'folder') {
+              updateFolder.mutate({ id: colorPicker.item.id, color });
+            } else {
+              updateSnippet.mutate({ id: colorPicker.item.id, color });
+            }
+            toast({
+              title: "Color Changed",
+              description: "Item color has been updated.",
+            });
+          }}
+          onClose={() => setColorPicker(null)}
+        />
+      )}
+
+      {folderSelector && folders && (
+        <FolderSelector
+          x={folderSelector.x}
+          y={folderSelector.y}
+          folders={folders}
+          currentFolderId={folderSelector.type === 'folder' 
+            ? (folderSelector.item as Folder).id 
+            : (folderSelector.item as Snippet).folderId
+          }
+          onSelectFolder={(targetFolderId) => {
+            handleMoveItem(folderSelector.item, targetFolderId, 0);
+            setFolderSelector(null);
+          }}
+          onClose={() => setFolderSelector(null)}
         />
       )}
     </div>

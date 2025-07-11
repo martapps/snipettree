@@ -252,7 +252,10 @@ export default function SidebarTree({
               isSelected ? 'bg-blue-100' : 'hover:bg-gray-100'
             } ${isDragging ? 'opacity-50' : ''} ${isOverInto ? 'bg-blue-50 ring-2 ring-blue-300' : ''}`}
             style={{ paddingLeft: `${depth * 16 + 8}px` }}
-            onClick={() => onFolderSelect(folder)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onFolderSelect(folder);
+            }}
             onDoubleClick={() => onFolderOpen(folder)}
             onContextMenu={(e) => onContextMenu(e, folder, 'folder')}
           >
@@ -284,7 +287,13 @@ export default function SidebarTree({
                 onClick={(e) => e.stopPropagation()}
               />
             ) : (
-              <span className="text-sm font-medium text-gray-700 flex-1 truncate select-none">
+              <span 
+                className="text-sm font-medium text-gray-700 flex-1 truncate select-none hover:underline"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  startEditing(folder, 'folder');
+                }}
+              >
                 {folder.name}
               </span>
             )}
@@ -359,7 +368,6 @@ export default function SidebarTree({
             } ${isDragging ? 'opacity-50' : ''}`}
             style={{ paddingLeft: `${depth * 16 + 8 + 20}px` }}
             onClick={() => onSnippetSelect(snippet)}
-            onDoubleClick={() => startEditing(snippet, 'snippet')}
             onContextMenu={(e) => onContextMenu(e, snippet, 'snippet')}
           >
             <FileText className={`w-4 h-4 ${getColorClass(snippet.color)} mr-2 flex-shrink-0`} />
@@ -375,7 +383,13 @@ export default function SidebarTree({
                 onClick={(e) => e.stopPropagation()}
               />
             ) : (
-              <span className="text-sm text-gray-700 flex-1 truncate select-none">
+              <span 
+                className="text-sm text-gray-700 flex-1 truncate select-none hover:underline"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  startEditing(snippet, 'snippet');
+                }}
+              >
                 {snippet.title}
               </span>
             )}

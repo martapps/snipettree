@@ -10,6 +10,7 @@ interface CanvasProps {
   folders?: Folder[];
   snippets?: Snippet[];
   selectedFolder: Folder | null;
+  selectedSnippet: Snippet | null;
   zoom: number;
   onFolderOpen: (folder: Folder) => void;
   onSnippetEdit: (snippet: Snippet) => void;
@@ -22,6 +23,7 @@ export default function Canvas({
   folders = [],
   snippets = [],
   selectedFolder,
+  selectedSnippet,
   zoom,
   onFolderOpen,
   onSnippetEdit,
@@ -34,14 +36,24 @@ export default function Canvas({
   const [draggedItem, setDraggedItem] = useState<{ id: number; type: 'folder' | 'snippet' } | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
 
-  // Filter items based on selected folder
+  // Filter items based on selected folder OR selected snippet
   const visibleFolders = selectedFolder 
     ? folders.filter(f => f.parentId === selectedFolder.id)
     : folders.filter(f => !f.parentId);
   
-  const visibleSnippets = selectedFolder
-    ? snippets.filter(s => s.folderId === selectedFolder.id)
-    : snippets.filter(s => !s.folderId);
+  // If a snippet is selected, include it in visible snippets regardless of folder
+  const visibleSnippets = (() => {
+    let baseSnippets = selectedFolder
+      ? snippets.filter(s => s.folderId === selectedFolder.id)
+      : snippets.filter(s => !s.folderId);
+    
+    // Always include the selected snippet if it exists and isn't already visible
+    if (selectedSnippet && !baseSnippets.find(s => s.id === selectedSnippet.id)) {
+      baseSnippets = [...baseSnippets, selectedSnippet];
+    }
+    
+    return baseSnippets;
+  })();
 
   // Setup drop zone for the canvas
   const [, drop] = useDrop({
@@ -159,6 +171,7 @@ export default function Canvas({
               onContextMenu={onContextMenu}
               onDrag={handleItemDrag}
               isDragging={draggedItem?.id === snippet.id && draggedItem?.type === 'snippet'}
+              isSelected={selectedSnippet?.id === snippet.id}
             />
           ))}
         </div>

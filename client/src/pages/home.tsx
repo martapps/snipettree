@@ -316,6 +316,7 @@ export default function Home() {
           folders={folders}
           snippets={snippets}
           selectedFolder={selectedFolder}
+          selectedSnippet={selectedSnippet}
           zoom={zoom}
           onFolderOpen={handleFolderOpen}
           onSnippetEdit={handleEditSnippet}

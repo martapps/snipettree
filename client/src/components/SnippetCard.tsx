@@ -10,6 +10,7 @@ interface SnippetCardProps {
   onContextMenu: (e: React.MouseEvent, snippet: Snippet, type: 'snippet') => void;
   onDrag: (id: number, type: 'snippet') => void;
   isDragging: boolean;
+  isSelected?: boolean;
 }
 
 export default function SnippetCard({
@@ -18,6 +19,7 @@ export default function SnippetCard({
   onContextMenu,
   onDrag,
   isDragging,
+  isSelected = false,
 }: SnippetCardProps) {
   const [{ opacity }, drag] = useDrag({
     type: 'snippet',
@@ -58,7 +60,9 @@ export default function SnippetCard({
       }}
     >
       <Card 
-        className={`w-56 h-40 snippet-card cursor-pointer border-l-4 ${borderColorClass} hover:shadow-lg transition-all`}
+        className={`w-56 h-40 snippet-card cursor-pointer border-l-4 ${borderColorClass} hover:shadow-lg transition-all ${
+          isSelected ? 'ring-2 ring-blue-500 shadow-xl scale-105' : ''
+        }`}
         onDoubleClick={() => onEdit(snippet)}
         onContextMenu={(e) => onContextMenu(e, snippet, 'snippet')}
       >

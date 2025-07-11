@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams } from "wouter";
 import TopBar from "@/components/TopBar";
-import Sidebar from "@/components/Sidebar";
+import SidebarTree from "@/components/SidebarTree";
 import Canvas from "@/components/Canvas";
 import SettingsPanel from "@/components/SettingsPanel";
 import EditSnippetModal from "@/components/EditSnippetModal";
@@ -77,19 +77,57 @@ export default function Home() {
 
   // Handle moving items in the sidebar
   const handleMoveItem = (item: Folder | Snippet, targetFolderId: number | null, position: number) => {
-    if ('parentId' in item) {
-      // Moving a folder
-      updateFolder.mutate({
-        id: item.id,
+    const isFolder = 'parentId' in item;
+    
+    if (isFolder) {
+      const folder = item as Folder;
+      // Get all folders at the target level
+      const siblingsAtTarget = folders?.filter(f => f.parentId === targetFolderId && f.id !== folder.id) || [];
+      
+      // Reorder positions - insert at the specified position
+      siblingsAtTarget.splice(position, 0, folder);
+      
+      // Update the moved folder first
+      updateFolder.mutate({ 
+        id: folder.id, 
         parentId: targetFolderId,
-        position: position,
+        position: position 
+      });
+      
+      // Update positions of siblings that come after
+      siblingsAtTarget.forEach((f, index) => {
+        if (f.id !== folder.id && f.position !== index) {
+          updateFolder.mutate({ 
+            id: f.id, 
+            position: index < position ? index : index + 1
+          });
+        }
       });
     } else {
-      // Moving a snippet
-      updateSnippet.mutate({
-        id: item.id,
+      const snippet = item as Snippet;
+      // Get all items at the target level (folders and snippets)
+      const foldersAtTarget = folders?.filter(f => f.parentId === targetFolderId) || [];
+      const snippetsAtTarget = snippets?.filter(s => s.folderId === targetFolderId && s.id !== snippet.id) || [];
+      
+      // Calculate the actual position considering folders come first
+      const adjustedPosition = position - foldersAtTarget.length;
+      
+      // Update the moved snippet
+      updateSnippet.mutate({ 
+        id: snippet.id, 
         folderId: targetFolderId,
-        position: position,
+        position: Math.max(0, adjustedPosition)
+      });
+      
+      // Update positions of other snippets
+      snippetsAtTarget.forEach((s, index) => {
+        const newPos = index < adjustedPosition ? index : index + 1;
+        if (s.position !== newPos) {
+          updateSnippet.mutate({ 
+            id: s.id, 
+            position: newPos
+          });
+        }
       });
     }
   };
@@ -231,7 +269,7 @@ export default function Home() {
       />
       
       <div className="flex-1 flex overflow-hidden">
-        <Sidebar
+        <SidebarTree
           folders={folders}
           snippets={snippets}
           selectedFolder={selectedFolder}
@@ -244,14 +282,14 @@ export default function Home() {
             projectId,
             parentId,
             name: "New Folder",
-            position: 0,
+            position: folders?.filter(f => f.parentId === parentId).length || 0,
           })}
-          onCreateSnippet={() => createSnippet.mutate({
+          onCreateSnippet={(folderId) => createSnippet.mutate({
             projectId,
-            folderId: selectedFolder?.id,
+            folderId: folderId || selectedFolder?.id,
             title: "New Snippet",
             content: "",
-            position: snippets?.length || 0,
+            position: snippets?.filter(s => s.folderId === (folderId || selectedFolder?.id)).length || 0,
           })}
           onUpdateFolder={(id, updates) => updateFolder.mutate({ id, ...updates })}
           onUpdateSnippet={(id, updates) => updateSnippet.mutate({ id, ...updates })}
@@ -296,6 +334,96 @@ export default function Home() {
           onEdit={() => {
             if (contextMenu.type === 'snippet' && contextMenu.item) {
               handleEditSnippet(contextMenu.item as Snippet);
+            }
+            setContextMenu(null);
+          }}
+          onRename={() => {
+            // Start editing the item in the sidebar
+            if (contextMenu.item && contextMenu.type === 'folder') {
+              const folder = contextMenu.item as Folder;
+              const newName = prompt('Rename folder:', folder.name);
+              if (newName && newName !== folder.name) {
+                updateFolder.mutate({ id: folder.id, name: newName });
+              }
+            }
+            setContextMenu(null);
+          }}
+          onAddFolder={() => {
+            if (contextMenu.type === 'folder' && contextMenu.item) {
+              createFolder.mutate({
+                projectId,
+                parentId: contextMenu.item.id,
+                name: "New Folder",
+                position: folders?.filter(f => f.parentId === contextMenu.item.id).length || 0,
+              });
+            }
+            setContextMenu(null);
+          }}
+          onAddSnippet={() => {
+            if (contextMenu.type === 'folder' && contextMenu.item) {
+              createSnippet.mutate({
+                projectId,
+                folderId: contextMenu.item.id,
+                title: "New Snippet",
+                content: "",
+                position: snippets?.filter(s => s.folderId === contextMenu.item.id).length || 0,
+              });
+            }
+            setContextMenu(null);
+          }}
+          onImport={() => {
+            if (contextMenu.type === 'folder') {
+              // Create file input for import
+              const input = document.createElement('input');
+              input.type = 'file';
+              input.accept = '.txt,.md';
+              input.onchange = async (e) => {
+                const file = (e.target as HTMLInputElement).files?.[0];
+                if (file && contextMenu.item) {
+                  await handleImport(file, '[SO]');
+                }
+              };
+              input.click();
+            }
+            setContextMenu(null);
+          }}
+          onExport={() => {
+            if (contextMenu.type === 'folder') {
+              toast({
+                title: "Export Folder",
+                description: "Folder export functionality will be implemented soon.",
+              });
+            }
+            setContextMenu(null);
+          }}
+          onMove={() => {
+            toast({
+              title: "Move Item",
+              description: "Drag and drop the item to move it to a different location.",
+            });
+            setContextMenu(null);
+          }}
+          onChangeColor={() => {
+            const colors = ['#3B82F6', '#10B981', '#8B5CF6', '#F59E0B', '#EF4444', '#8B4513'];
+            const colorNames = ['Blue', 'Green', 'Purple', 'Orange', 'Red', 'Brown'];
+            const currentColor = contextMenu.type === 'snippet' 
+              ? (contextMenu.item as Snippet).color 
+              : (contextMenu.item as Folder).color;
+            
+            const currentIndex = colors.indexOf(currentColor);
+            const newIndex = (currentIndex + 1) % colors.length;
+            const newColor = colors[newIndex];
+            
+            if (contextMenu.item) {
+              if (contextMenu.type === 'folder') {
+                updateFolder.mutate({ id: contextMenu.item.id, color: newColor });
+              } else {
+                updateSnippet.mutate({ id: contextMenu.item.id, color: newColor });
+              }
+              toast({
+                title: "Color Changed",
+                description: `Changed color to ${colorNames[newIndex]}`,
+              });
             }
             setContextMenu(null);
           }}

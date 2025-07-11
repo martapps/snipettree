@@ -87,7 +87,11 @@ export default function FolderSelector({
       {/* Folder selector menu */}
       <Card
         className="fixed z-50 w-80 shadow-lg border"
-        style={{ left: x, top: y }}
+        style={{ 
+          left: Math.min(x, window.innerWidth - 320),
+          top: Math.min(y, window.innerHeight - 400),
+          maxHeight: '400px'
+        }}
       >
         <div className="p-3 border-b">
           <h3 className="text-sm font-medium text-gray-700">Move to Folder</h3>

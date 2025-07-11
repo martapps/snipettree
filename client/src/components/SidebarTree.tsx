@@ -10,7 +10,8 @@ import {
   ChevronDown,
   ChevronLeft, 
   Plus,
-  FolderPlus
+  FolderPlus,
+  MoreVertical
 } from "lucide-react";
 import { useDrag, useDrop } from 'react-dnd';
 import type { Folder as FolderType, Snippet } from "@shared/schema";
@@ -90,7 +91,10 @@ export default function SidebarTree({
 
   // Save edit
   const saveEdit = () => {
-    if (!editingItem) return;
+    if (!editingItem || !editingItem.value.trim()) {
+      cancelEdit();
+      return;
+    }
     
     if (editingItem.type === 'folder') {
       onUpdateFolder(editingItem.id, { name: editingItem.value });
@@ -203,11 +207,18 @@ export default function SidebarTree({
       drop: (draggedItem: DragItem) => {
         if (draggedItem.item.id === item.id || type !== 'folder') return;
         
-        // Drop into folder
-        const targetFolderId = item.id;
-        const targetPosition = 0;
+        // Get existing items in the target folder
+        const isFolder = 'parentId' in draggedItem.item;
         
-        onMoveItem(draggedItem.item, targetFolderId, targetPosition);
+        if (isFolder) {
+          const existingFolders = folders.filter(f => f.parentId === item.id);
+          onMoveItem(draggedItem.item, item.id, existingFolders.length);
+        } else {
+          const existingSnippets = snippets.filter(s => s.folderId === item.id);
+          const folderCount = folders.filter(f => f.parentId === item.id).length;
+          onMoveItem(draggedItem.item, item.id, folderCount + existingSnippets.length);
+        }
+        
         setDropTarget(null);
       },
       collect: (monitor) => ({
@@ -248,9 +259,9 @@ export default function SidebarTree({
               drag(node);
               dropInto(node);
             }}
-            className={`group flex items-center py-1 px-2 rounded cursor-pointer transition-colors ${
+            className={`group flex items-center py-1 px-2 rounded cursor-pointer transition-all ${
               isSelected ? 'bg-blue-100' : 'hover:bg-gray-100'
-            } ${isDragging ? 'opacity-50' : ''} ${isOverInto ? 'bg-blue-50 ring-2 ring-blue-300' : ''}`}
+            } ${isDragging ? 'opacity-50' : ''} ${isOverInto ? 'bg-blue-200 ring-2 ring-blue-500 shadow-lg scale-105' : ''}`}
             style={{ paddingLeft: `${depth * 16 + 8}px` }}
             onClick={(e) => {
               e.stopPropagation();
@@ -282,9 +293,15 @@ export default function SidebarTree({
                 value={editingItem.value}
                 onChange={(e) => setEditingItem({ ...editingItem, value: e.target.value })}
                 onKeyDown={handleKeyDown}
-                onBlur={saveEdit}
+                onBlur={(e) => {
+                  // Don't save if clicking within the same input
+                  if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                    saveEdit();
+                  }
+                }}
                 className="flex-1 h-6 text-sm px-1"
                 onClick={(e) => e.stopPropagation()}
+                autoFocus
               />
             ) : (
               <span 
@@ -298,9 +315,15 @@ export default function SidebarTree({
               </span>
             )}
             
-            <span className="text-xs text-gray-500 ml-2">
-              {hasChildren ? `(${childFolders.length + folderSnippets.length})` : ''}
-            </span>
+            <button
+              className="opacity-0 group-hover:opacity-100 p-1 hover:bg-gray-200 rounded transition-opacity"
+              onClick={(e) => {
+                e.stopPropagation();
+                onContextMenu(e as any, folder, 'folder');
+              }}
+            >
+              <MoreVertical className="w-3 h-3" />
+            </button>
           </div>
 
           {/* Children */}
@@ -378,9 +401,15 @@ export default function SidebarTree({
                 value={editingItem.value}
                 onChange={(e) => setEditingItem({ ...editingItem, value: e.target.value })}
                 onKeyDown={handleKeyDown}
-                onBlur={saveEdit}
+                onBlur={(e) => {
+                  // Don't save if clicking within the same input
+                  if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                    saveEdit();
+                  }
+                }}
                 className="flex-1 h-6 text-sm px-1"
                 onClick={(e) => e.stopPropagation()}
+                autoFocus
               />
             ) : (
               <span 
@@ -394,9 +423,15 @@ export default function SidebarTree({
               </span>
             )}
             
-            <span className="text-xs text-gray-500 ml-2">
-              p.{snippet.pageNumber}
-            </span>
+            <button
+              className="opacity-0 group-hover:opacity-100 p-1 hover:bg-gray-200 rounded transition-opacity"
+              onClick={(e) => {
+                e.stopPropagation();
+                onContextMenu(e as any, snippet, 'snippet');
+              }}
+            >
+              <MoreVertical className="w-3 h-3" />
+            </button>
           </div>
 
           {/* Drop zone after */}

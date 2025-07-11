@@ -33,7 +33,10 @@ export default function ColorPicker({ x, y, currentColor, onSelectColor, onClose
       {/* Color picker menu */}
       <Card
         className="fixed z-50 p-2 shadow-lg border"
-        style={{ left: x, top: y }}
+        style={{ 
+          left: Math.min(x, window.innerWidth - 200),
+          top: Math.min(y, window.innerHeight - 150)
+        }}
       >
         <div className="text-sm font-medium text-gray-700 mb-2 px-2">Select Color</div>
         <div className="grid grid-cols-4 gap-1">

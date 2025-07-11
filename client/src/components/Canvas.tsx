@@ -1,0 +1,180 @@
+import { useState, useRef, useCallback } from "react";
+import { useDrop } from "react-dnd";
+import { Button } from "@/components/ui/button";
+import { Grid, List, Plus } from "lucide-react";
+import SnippetCard from "./SnippetCard";
+import FolderCard from "./FolderCard";
+import type { Folder, Snippet } from "@shared/schema";
+
+interface CanvasProps {
+  folders?: Folder[];
+  snippets?: Snippet[];
+  selectedFolder: Folder | null;
+  zoom: number;
+  onFolderOpen: (folder: Folder) => void;
+  onSnippetEdit: (snippet: Snippet) => void;
+  onContextMenu: (e: React.MouseEvent, item: Folder | Snippet, type: 'folder' | 'snippet') => void;
+  onUpdateFolder: (id: number, updates: Partial<Folder>) => void;
+  onUpdateSnippet: (id: number, updates: Partial<Snippet>) => void;
+}
+
+export default function Canvas({
+  folders = [],
+  snippets = [],
+  selectedFolder,
+  zoom,
+  onFolderOpen,
+  onSnippetEdit,
+  onContextMenu,
+  onUpdateFolder,
+  onUpdateSnippet,
+}: CanvasProps) {
+  const [gridMode, setGridMode] = useState(true);
+  const [snapToGrid, setSnapToGrid] = useState(true);
+  const [draggedItem, setDraggedItem] = useState<{ id: number; type: 'folder' | 'snippet' } | null>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
+
+  // Filter items based on selected folder
+  const visibleFolders = selectedFolder 
+    ? folders.filter(f => f.parentId === selectedFolder.id)
+    : folders.filter(f => !f.parentId);
+  
+  const visibleSnippets = selectedFolder
+    ? snippets.filter(s => s.folderId === selectedFolder.id)
+    : snippets.filter(s => !s.folderId);
+
+  // Setup drop zone for the canvas
+  const [, drop] = useDrop({
+    accept: ['snippet', 'folder'],
+    drop: (item: { id: number; type: 'folder' | 'snippet' }, monitor) => {
+      if (!monitor.didDrop()) {
+        const offset = monitor.getSourceClientOffset();
+        if (offset && canvasRef.current) {
+          const canvasRect = canvasRef.current.getBoundingClientRect();
+          const x = (offset.x - canvasRect.left) / (zoom / 100);
+          const y = (offset.y - canvasRect.top) / (zoom / 100);
+          
+          // Snap to grid if enabled
+          const finalX = snapToGrid ? Math.round(x / 20) * 20 : x;
+          const finalY = snapToGrid ? Math.round(y / 20) * 20 : y;
+          
+          if (item.type === 'folder') {
+            onUpdateFolder(item.id, { canvasX: finalX, canvasY: finalY });
+          } else {
+            onUpdateSnippet(item.id, { canvasX: finalX, canvasY: finalY });
+          }
+        }
+      }
+      setDraggedItem(null);
+    },
+    collect: (monitor) => ({
+      isOver: monitor.isOver(),
+      canDrop: monitor.canDrop(),
+    }),
+  });
+
+  const handleItemDrag = useCallback((id: number, type: 'folder' | 'snippet') => {
+    setDraggedItem({ id, type });
+  }, []);
+
+  const itemCount = visibleFolders.length + visibleSnippets.length;
+
+  return (
+    <main className="flex-1 flex flex-col overflow-hidden">
+      {/* Canvas Toolbar */}
+      <div className="bg-white border-b border-gray-200 px-4 py-2 flex items-center justify-between">
+        <div className="flex items-center space-x-4">
+          <span className="text-sm font-medium text-gray-700">Canvas View</span>
+          <div className="flex items-center space-x-2">
+            <Button
+              size="sm"
+              variant={snapToGrid ? "default" : "outline"}
+              onClick={() => setSnapToGrid(!snapToGrid)}
+            >
+              <Grid className="w-4 h-4 mr-1" />
+              Snap
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+            >
+              <Plus className="w-4 h-4 mr-1" />
+              Insert
+            </Button>
+          </div>
+        </div>
+        
+        <div className="flex items-center space-x-3">
+          <span className="text-xs text-gray-500">{itemCount} items</span>
+          <div className="flex items-center space-x-1">
+            <Button
+              size="sm"
+              variant={gridMode ? "default" : "ghost"}
+              onClick={() => setGridMode(true)}
+            >
+              <Grid className="w-4 h-4" />
+            </Button>
+            <Button
+              size="sm"
+              variant={!gridMode ? "default" : "ghost"}
+              onClick={() => setGridMode(false)}
+            >
+              <List className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+      </div>
+      
+      {/* Infinite Canvas */}
+      <div 
+        ref={(node) => {
+          canvasRef.current = node;
+          drop(node);
+        }}
+        className="flex-1 overflow-auto corkboard-texture canvas-grid relative"
+        style={{
+          transform: `scale(${zoom / 100})`,
+          transformOrigin: 'top left',
+        }}
+      >
+        <div className="min-w-full min-h-full p-8" style={{ width: '200%', height: '200%' }}>
+          {/* Render Folders */}
+          {visibleFolders.map((folder) => (
+            <FolderCard
+              key={folder.id}
+              folder={folder}
+              onOpen={onFolderOpen}
+              onContextMenu={onContextMenu}
+              onDrag={handleItemDrag}
+              isDragging={draggedItem?.id === folder.id && draggedItem?.type === 'folder'}
+            />
+          ))}
+          
+          {/* Render Snippets */}
+          {visibleSnippets.map((snippet) => (
+            <SnippetCard
+              key={snippet.id}
+              snippet={snippet}
+              onEdit={onSnippetEdit}
+              onContextMenu={onContextMenu}
+              onDrag={handleItemDrag}
+              isDragging={draggedItem?.id === snippet.id && draggedItem?.type === 'snippet'}
+            />
+          ))}
+        </div>
+      </div>
+      
+      {/* Canvas Status Bar */}
+      <div className="bg-white border-t border-gray-200 px-4 py-2 flex items-center justify-between text-xs text-gray-500">
+        <div className="flex items-center space-x-4">
+          <span>{itemCount} items on canvas</span>
+          <span>{draggedItem ? '1 selected' : '0 selected'}</span>
+        </div>
+        <div className="flex items-center space-x-4">
+          <span>Zoom: {zoom}%</span>
+          {snapToGrid && <span>Snap: On</span>}
+        </div>
+      </div>
+    </main>
+  );
+}

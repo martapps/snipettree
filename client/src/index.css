@@ -1,0 +1,246 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: hsl(0, 0%, 100%);
+  --foreground: hsl(20, 14.3%, 4.1%);
+  --muted: hsl(60, 4.8%, 95.9%);
+  --muted-foreground: hsl(25, 5.3%, 44.7%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(20, 14.3%, 4.1%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(20, 14.3%, 4.1%);
+  --border: hsl(20, 5.9%, 90%);
+  --input: hsl(20, 5.9%, 90%);
+  --primary: hsl(207, 90%, 54%);
+  --primary-foreground: hsl(211, 100%, 99%);
+  --secondary: hsl(60, 4.8%, 95.9%);
+  --secondary-foreground: hsl(24, 9.8%, 10%);
+  --accent: hsl(60, 4.8%, 95.9%);
+  --accent-foreground: hsl(24, 9.8%, 10%);
+  --destructive: hsl(0, 84.2%, 60.2%);
+  --destructive-foreground: hsl(60, 9.1%, 97.8%);
+  --ring: hsl(20, 14.3%, 4.1%);
+  --radius: 0.5rem;
+
+  /* Cork-board theme colors */
+  --cork-50: hsl(44, 67%, 98%);
+  --cork-100: hsl(39, 63%, 95%);
+  --cork-200: hsl(37, 42%, 85%);
+  --cork-300: hsl(33, 35%, 75%);
+  --cork-400: hsl(29, 30%, 60%);
+  --cork-500: hsl(25, 75%, 27%);
+  --cork-600: hsl(22, 68%, 24%);
+  --cork-700: hsl(18, 62%, 20%);
+  --cork-800: hsl(15, 59%, 17%);
+  --cork-900: hsl(12, 56%, 14%);
+
+  /* Canvas colors */
+  --canvas-light: hsl(44, 60%, 99%);
+  --canvas-medium: hsl(39, 63%, 95%);
+  --canvas-dark: hsl(37, 42%, 85%);
+}
+
+.dark {
+  --background: hsl(240, 10%, 3.9%);
+  --foreground: hsl(0, 0%, 98%);
+  --muted: hsl(240, 3.7%, 15.9%);
+  --muted-foreground: hsl(240, 5%, 64.9%);
+  --popover: hsl(240, 10%, 3.9%);
+  --popover-foreground: hsl(0, 0%, 98%);
+  --card: hsl(240, 10%, 3.9%);
+  --card-foreground: hsl(0, 0%, 98%);
+  --border: hsl(240, 3.7%, 15.9%);
+  --input: hsl(240, 3.7%, 15.9%);
+  --primary: hsl(207, 90%, 54%);
+  --primary-foreground: hsl(211, 100%, 99%);
+  --secondary: hsl(240, 3.7%, 15.9%);
+  --secondary-foreground: hsl(0, 0%, 98%);
+  --accent: hsl(240, 3.7%, 15.9%);
+  --accent-foreground: hsl(0, 0%, 98%);
+  --destructive: hsl(0, 62.8%, 30.6%);
+  --destructive-foreground: hsl(0, 0%, 98%);
+  --ring: hsl(240, 4.9%, 83.9%);
+  --radius: 0.5rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+    font-family: 'Inter', sans-serif;
+  }
+}
+
+@layer utilities {
+  /* Cork-board color utilities */
+  .bg-cork-50 { background-color: var(--cork-50); }
+  .bg-cork-100 { background-color: var(--cork-100); }
+  .bg-cork-200 { background-color: var(--cork-200); }
+  .bg-cork-300 { background-color: var(--cork-300); }
+  .bg-cork-400 { background-color: var(--cork-400); }
+  .bg-cork-500 { background-color: var(--cork-500); }
+  .bg-cork-600 { background-color: var(--cork-600); }
+  .bg-cork-700 { background-color: var(--cork-700); }
+  .bg-cork-800 { background-color: var(--cork-800); }
+  .bg-cork-900 { background-color: var(--cork-900); }
+
+  .text-cork-50 { color: var(--cork-50); }
+  .text-cork-100 { color: var(--cork-100); }
+  .text-cork-200 { color: var(--cork-200); }
+  .text-cork-300 { color: var(--cork-300); }
+  .text-cork-400 { color: var(--cork-400); }
+  .text-cork-500 { color: var(--cork-500); }
+  .text-cork-600 { color: var(--cork-600); }
+  .text-cork-700 { color: var(--cork-700); }
+  .text-cork-800 { color: var(--cork-800); }
+  .text-cork-900 { color: var(--cork-900); }
+
+  .border-cork-500 { border-color: var(--cork-500); }
+
+  /* Canvas utilities */
+  .canvas-grid {
+    background-image: 
+      linear-gradient(rgba(139, 69, 19, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(139, 69, 19, 0.05) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  .corkboard-texture {
+    background: 
+      radial-gradient(circle at 20% 20%, rgba(139, 69, 19, 0.02) 1px, transparent 1px),
+      radial-gradient(circle at 80% 80%, rgba(139, 69, 19, 0.02) 1px, transparent 1px),
+      linear-gradient(135deg, var(--canvas-medium) 0%, var(--canvas-dark) 100%);
+  }
+
+  /* Snippet card styles */
+  .snippet-card {
+    transition: all 0.2s ease-in-out;
+  }
+
+  .snippet-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  }
+
+  .drag-preview {
+    opacity: 0.7;
+    transform: rotate(5deg);
+  }
+
+  /* Insertion line styles */
+  .insertion-line {
+    height: 3px;
+    background: hsl(207, 90%, 54%);
+    border-radius: 2px;
+    position: relative;
+    animation: pulse-subtle 1s infinite;
+  }
+
+  .insertion-line::before,
+  .insertion-line::after {
+    content: '';
+    position: absolute;
+    top: -3px;
+    width: 8px;
+    height: 8px;
+    background: hsl(207, 90%, 54%);
+    border-radius: 50%;
+  }
+
+  .insertion-line::before {
+    left: -4px;
+  }
+
+  .insertion-line::after {
+    right: -4px;
+  }
+
+  /* Tree item styles */
+  .tree-item {
+    transition: all 0.15s ease-in-out;
+  }
+
+  .tree-item:hover {
+    background-color: rgba(49, 130, 206, 0.08);
+  }
+
+  .tree-item.selected {
+    background-color: rgba(49, 130, 206, 0.15);
+    border-left: 3px solid hsl(207, 90%, 54%);
+  }
+
+  /* Text truncation */
+  .line-clamp-6 {
+    display: -webkit-box;
+    -webkit-line-clamp: 6;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Border width utility */
+  .border-l-3 {
+    border-left-width: 3px;
+  }
+}
+
+@layer components {
+  /* Custom animations */
+  @keyframes fade-in {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+
+  @keyframes slide-in {
+    0% { 
+      transform: translateX(-10px); 
+      opacity: 0; 
+    }
+    100% { 
+      transform: translateX(0); 
+      opacity: 1; 
+    }
+  }
+
+  @keyframes pulse-subtle {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.8; }
+  }
+
+  .animate-fade-in {
+    animation: fade-in 0.2s ease-in-out;
+  }
+
+  .animate-slide-in {
+    animation: slide-in 0.3s ease-out;
+  }
+
+  .animate-pulse-subtle {
+    animation: pulse-subtle 2s infinite;
+  }
+}
+
+/* Font family */
+.font-inter {
+  font-family: 'Inter', sans-serif;
+}
+
+/* Context menu styles */
+.context-menu {
+  background: white;
+  border: 1px solid hsl(20, 5.9%, 90%);
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  z-index: 1000;
+}
+
+/* Zoom indicator */
+.zoom-indicator {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+}

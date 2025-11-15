@@ -115,3 +115,15 @@ The build process creates a single deployable package with both frontend and bac
 - ✓ Grid formula: `Math.round(x / gridSize) * gridSize` applied during hover and drop
 - ✓ Fallback calculation ensures grid-snapping works even on quick drops without hover
 - ✓ Test-verified: Persisted coordinates are grid-aligned multiples when Snap is ON
+
+### Phase 3B: Card Size Presets and Color Customization (November 2025)
+- ✓ Created shared/constants.ts with CARD_SIZES presets (Small: 160x120, Normal: 224x160, Large: 280x200, X-Large: 336x240)
+- ✓ Implemented useProject hook for managing project settings (cardSize, colorPalette, gridSize, gridMode)
+- ✓ Settings Panel: Replaced slider with Select dropdown showing all card size presets with pixel dimensions
+- ✓ Card components: SnippetCard and FolderCard accept cardSize prop and dynamically resize (folders scale at 70% of snippet size)
+- ✓ Drag placeholders: Updated to use calculated sizes based on current cardSize setting
+- ✓ Color customization: Enhanced ColorPicker to use DEFAULT_COLOR_PALETTE (8 colors: Blue, Green, Purple, Orange, Red, Pink, Teal, Amber)
+- ✓ Color palette: Stored in project settings, customizable per project
+- ✓ Per-card colors: Context menu "Change Color" opens ColorPicker, selections persist via updateFolder/updateSnippet mutations
+- ✓ Settings persistence: SettingsPanel syncs with projectSettings via useEffect to prevent stale data overwrites
+- ✓ Settings flow: home.tsx → useProject() → { settings, updateSettings } → API PATCH /api/projects/:id → cache invalidation

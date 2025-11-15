@@ -104,3 +104,14 @@ The build process creates a single deployable package with both frontend and bac
 - ✓ Customizable grid sizes: 10px (Compact), 20px (Normal), 30px (Large), 40px (X-Large)
 - ✓ Snap-to-grid functionality that uses selected grid size for positioning
 - ✓ Dynamic grid visualization using CSS background-image gradients
+
+### Phase 3A: Visual Drag Feedback on Canvas (November 2025)
+- ✓ Dotted rectangle placeholder appears during drag operations (sized per item type: 224x160px snippets, 200x120px folders)
+- ✓ Blue location indicator badge shows drop coordinates: "Drop at (x, y)"
+- ✓ Smooth visual feedback following mouse movement across canvas
+- ✓ Grid-snapping integration: hover handler pre-calculates grid-aligned positions
+- ✓ Drop handler uses `monitor.isOver({ shallow: true })` validation for canvas drops only
+- ✓ Coordinate clamping prevents negative or extreme positions (clamped to [0, 10000] range)
+- ✓ Grid formula: `Math.round(x / gridSize) * gridSize` applied during hover and drop
+- ✓ Fallback calculation ensures grid-snapping works even on quick drops without hover
+- ✓ Test-verified: Persisted coordinates are grid-aligned multiples when Snap is ON

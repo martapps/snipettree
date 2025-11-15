@@ -136,3 +136,16 @@ The build process creates a single deployable package with both frontend and bac
 - ✓ Frontend cache: Updated handleRepaginate to invalidate both folders and snippets queries for UI refresh
 - ✓ End-to-end tested: Button triggers API call, database updates page numbers for all items, UI displays updated values
 - ✓ Ordering logic: Depth-first traversal assigns page 1 to first root item, recurses into children before processing siblings
+
+### Canvas Multi-Select Foundation (November 2025)
+- ✓ **State Management**: Set-based `selectedItemIds` tracks selected items as "type-id" keys
+- ✓ **Single-Click Selection**: Selects clicked item, replaces previous selection, sets anchor for Shift+Click
+- ✓ **Ctrl+Click Toggle**: Adds/removes items from selection (Cmd+Click on macOS)
+- ✓ **Shift+Click Range**: Selects all items within bounding box from anchor to clicked item
+- ✓ **Visual Feedback**: Blue ring (ring-2 ring-blue-500) and 95% scale on selected cards
+- ✓ **Status Bar**: Shows "X selected" count at bottom of canvas
+- ✓ **Canvas Clear**: Clicking canvas background clears selection and anchor
+- ✓ **Event Handling**: All card clicks use `e.stopPropagation()` to prevent immediate deselection
+- ✓ **Cross-Component**: Works on both FolderCard and SnippetCard components
+- ✓ **Anchor Lifecycle**: Regular/canvas clicks set/clear anchor, Ctrl maintains it, Shift requires it
+- ✓ **End-to-end tested**: All selection modes verified with Playwright tests

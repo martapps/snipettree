@@ -5,7 +5,7 @@ import {
   type Snippet, type InsertSnippet, type UpdateSnippet
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, isNull, desc, asc } from "drizzle-orm";
+import { eq, and, isNull, desc, asc, sql } from "drizzle-orm";
 
 export interface IStorage {
   // Projects
@@ -82,7 +82,7 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(folders)
       .where(eq(folders.projectId, projectId))
-      .orderBy(asc(folders.position)) as Folder[];
+      .orderBy(sql`${folders.position} ASC NULLS LAST`) as Folder[];
   }
 
   async getFoldersByParent(projectId: number, parentId?: number): Promise<Folder[]> {
@@ -94,7 +94,7 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(folders)
       .where(condition)
-      .orderBy(asc(folders.position)) as Folder[];
+      .orderBy(sql`${folders.position} ASC NULLS LAST`) as Folder[];
   }
 
   async createFolder(insertFolder: InsertFolder): Promise<Folder> {
@@ -136,7 +136,7 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(snippets)
       .where(eq(snippets.projectId, projectId))
-      .orderBy(asc(snippets.position));
+      .orderBy(sql`${snippets.position} ASC NULLS LAST`);
   }
 
   async getSnippetsByFolder(folderId?: number): Promise<Snippet[]> {
@@ -148,7 +148,7 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(snippets)
       .where(condition)
-      .orderBy(asc(snippets.position));
+      .orderBy(sql`${snippets.position} ASC NULLS LAST`);
   }
 
   async createSnippet(insertSnippet: InsertSnippet): Promise<Snippet> {

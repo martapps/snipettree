@@ -134,9 +134,19 @@ export default function TopBar({
               size="sm"
               variant="outline"
               onClick={() => onExport()}
+              data-testid="button-export"
             >
               <Download className="w-4 h-4 mr-1" />
               Export
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => onRepaginate()}
+              data-testid="button-repaginate"
+            >
+              <RotateCcw className="w-4 h-4 mr-1" />
+              Repaginate
             </Button>
           </div>
         </div>

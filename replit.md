@@ -127,3 +127,12 @@ The build process creates a single deployable package with both frontend and bac
 - ✓ Per-card colors: Context menu "Change Color" opens ColorPicker, selections persist via updateFolder/updateSnippet mutations
 - ✓ Settings persistence: SettingsPanel syncs with projectSettings via useEffect to prevent stale data overwrites
 - ✓ Settings flow: home.tsx → useProject() → { settings, updateSettings } → API PATCH /api/projects/:id → cache invalidation
+
+### Phase 4: Repaginate Button Implementation (November 2025)
+- ✓ Database schema: Added `pageNumber` column to folders table (matching existing snippets column)
+- ✓ Backend logic: Updated `repaginate()` method to assign sequential page numbers to BOTH folders and snippets via depth-first traversal
+- ✓ SQL ordering: All folder/snippet queries use `ORDER BY ... NULLS LAST` for consistent ordering matching client-side logic
+- ✓ UI component: Added Repaginate button to TopBar (next to Export button) with RotateCcw icon
+- ✓ Frontend cache: Updated handleRepaginate to invalidate both folders and snippets queries for UI refresh
+- ✓ End-to-end tested: Button triggers API call, database updates page numbers for all items, UI displays updated values
+- ✓ Ordering logic: Depth-first traversal assigns page 1 to first root item, recurses into children before processing siblings

@@ -21,6 +21,7 @@ export const folders: any = pgTable("folders", {
   name: text("name").notNull(),
   color: text("color").default("#8B4513"),
   position: integer("position").default(0),
+  pageNumber: integer("page_number").default(1),
   canvasX: real("canvas_x").default(0),
   canvasY: real("canvas_y").default(0),
   createdAt: timestamp("created_at").defaultNow(),

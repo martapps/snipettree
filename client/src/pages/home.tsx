@@ -329,7 +329,8 @@ export default function Home() {
         throw new Error('Repagination failed');
       }
       
-      // Invalidate queries to refresh snippet data with new page numbers
+      // Invalidate queries to refresh both folder and snippet data with new page numbers
+      queryClient.invalidateQueries({ queryKey: ['/api/projects', projectId, 'folders'] });
       queryClient.invalidateQueries({ queryKey: ['/api/projects', projectId, 'snippets'] });
       
       toast({

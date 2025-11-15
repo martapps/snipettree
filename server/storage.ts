@@ -231,7 +231,14 @@ export class DatabaseStorage implements IStorage {
             .where(eq(snippets.id, child.data.id));
           pageNumber++;
         } else if (child.type === 'folder') {
-          // Recursively process folder contents
+          // Assign page number to folder
+          await db
+            .update(folders)
+            .set({ pageNumber })
+            .where(eq(folders.id, child.data.id));
+          pageNumber++;
+          
+          // Then recursively process folder contents
           await processLevel(child.data.id);
         }
       }

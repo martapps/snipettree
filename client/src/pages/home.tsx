@@ -27,6 +27,7 @@ export default function Home() {
   const [selectedFolder, setSelectedFolder] = useState<Folder | null>(null);
   const [selectedSnippet, setSelectedSnippet] = useState<Snippet | null>(null);
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
+  const [lastClickedItem, setLastClickedItem] = useState<{ id: number; type: 'folder' | 'snippet' } | null>(null);
   const [breadcrumb, setBreadcrumb] = useState<string[]>(["Project"]);
   const [zoom, setZoom] = useState(100);
   const [showSettings, setShowSettings] = useState(false);
@@ -70,7 +71,68 @@ export default function Home() {
   const handleCardClick = (e: React.MouseEvent, id: number, type: 'folder' | 'snippet') => {
     const itemKey = `${type}-${id}`;
     
-    if (e.ctrlKey || e.metaKey) {
+    if (e.shiftKey && lastClickedItem) {
+      // Shift+Click: Select range
+      e.stopPropagation();
+      
+      // Get the clicked item and anchor item positions
+      const clickedItem = type === 'folder' 
+        ? folders?.find(f => f.id === id)
+        : snippets?.find(s => s.id === id);
+      
+      const anchorItem = lastClickedItem.type === 'folder'
+        ? folders?.find(f => f.id === lastClickedItem.id)
+        : snippets?.find(s => s.id === lastClickedItem.id);
+      
+      if (clickedItem && anchorItem) {
+        // Get positions
+        const clickedX = type === 'folder' ? clickedItem.canvasX || 0 : clickedItem.canvasX || 0;
+        const clickedY = type === 'folder' ? clickedItem.canvasY || 0 : clickedItem.canvasY || 0;
+        const anchorX = lastClickedItem.type === 'folder' 
+          ? (anchorItem as Folder).canvasX || 0 
+          : (anchorItem as Snippet).canvasX || 0;
+        const anchorY = lastClickedItem.type === 'folder'
+          ? (anchorItem as Folder).canvasY || 0
+          : (anchorItem as Snippet).canvasY || 0;
+        
+        // Calculate bounding box
+        const minX = Math.min(clickedX, anchorX);
+        const maxX = Math.max(clickedX, anchorX);
+        const minY = Math.min(clickedY, anchorY);
+        const maxY = Math.max(clickedY, anchorY);
+        
+        // Find all items in range
+        const newSelection = new Set<string>();
+        
+        // Check all visible folders
+        const visibleFolders = selectedFolder 
+          ? folders?.filter(f => f.parentId === selectedFolder.id) || []
+          : folders?.filter(f => !f.parentId) || [];
+        
+        visibleFolders.forEach(folder => {
+          const x = folder.canvasX || 0;
+          const y = folder.canvasY || 0;
+          if (x >= minX && x <= maxX && y >= minY && y <= maxY) {
+            newSelection.add(`folder-${folder.id}`);
+          }
+        });
+        
+        // Check all visible snippets
+        const visibleSnippets = selectedFolder
+          ? snippets?.filter(s => s.folderId === selectedFolder.id) || []
+          : snippets?.filter(s => !s.folderId) || [];
+        
+        visibleSnippets.forEach(snippet => {
+          const x = snippet.canvasX || 0;
+          const y = snippet.canvasY || 0;
+          if (x >= minX && x <= maxX && y >= minY && y <= maxY) {
+            newSelection.add(`snippet-${snippet.id}`);
+          }
+        });
+        
+        setSelectedItemIds(newSelection);
+      }
+    } else if (e.ctrlKey || e.metaKey) {
       // Ctrl+Click: Toggle selection
       e.stopPropagation();
       setSelectedItemIds((prev) => {
@@ -82,15 +144,19 @@ export default function Home() {
         }
         return newSet;
       });
+      setLastClickedItem({ id, type });
     } else {
-      // Regular click: Clear selection
-      setSelectedItemIds(new Set());
+      // Regular click: Select only this item
+      e.stopPropagation();
+      setSelectedItemIds(new Set([itemKey]));
+      setLastClickedItem({ id, type });
     }
   };
   
   const handleCanvasClick = () => {
-    // Click on canvas background clears selection
+    // Click on canvas background clears selection and anchor
     setSelectedItemIds(new Set());
+    setLastClickedItem(null);
   };
 
   // Handle context menu

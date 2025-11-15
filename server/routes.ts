@@ -236,7 +236,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Recursive function to export folder and its contents
-      const exportFolder = (folder: any, depth: number = 0): string => {
+      const exportFolder = async (folder: any, depth: number = 0): Promise<string> => {
         const indent = '  '.repeat(depth);
         let content = '';
         
@@ -247,39 +247,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
           content += `=== ${folder.name} ===\n\n`;
         }
         
-        // Mirror the sidebar's ordering logic EXACTLY: folders first (sorted by position), then snippets (sorted by position)
-        // This matches the UI: childFolders.sort((a, b) => a.position - b.position)
-        // Handle null/undefined: use ?? to maintain natural sort behavior while fixing TypeScript errors
-        const subfolders = allFolders
-          .filter(f => f.parentId === folder.id)
-          .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
-          .map(f => ({ type: 'folder' as const, data: f }));
-        
-        const folderSnippets = allSnippets
-          .filter(s => s.folderId === folder.id)
-          .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
-          .map(s => ({ type: 'snippet' as const, data: s }));
-        
-        // Combine in the same order as the sidebar: folders first, then snippets
-        const children = [...subfolders, ...folderSnippets];
+        // Get children using storage method that mirrors sidebar ordering exactly
+        const children = await storage.getOrderedChildren(projectId, folder.id);
         
         // Process children in order
         for (const child of children) {
           if (child.type === 'snippet') {
             // Indent each line of snippet content
-            const lines = child.data.content.split('\n');
+            const snippetData = child.data as any;
+            const lines = snippetData.content.split('\n');
             const indentedContent = lines.map((line: string) => `${indent}${line}`).join('\n');
             content += `${indentedContent}\n\n`;
           } else {
             // Recursively export subfolder
-            content += exportFolder(child.data, depth + 1);
+            content += await exportFolder(child.data, depth + 1);
           }
         }
         
         return content;
       };
       
-      const content = exportFolder(targetFolder);
+      const content = await exportFolder(targetFolder);
       
       res.setHeader('Content-Type', 'text/plain');
       res.setHeader('Content-Disposition', `attachment; filename="${targetFolder.name}.txt"`);

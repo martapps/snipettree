@@ -30,6 +30,9 @@ export interface IStorage {
   updateSnippet(id: number, snippet: UpdateSnippet): Promise<Snippet>;
   deleteSnippet(id: number): Promise<void>;
   
+  // Unified ordering (mirrors sidebar logic)
+  getOrderedChildren(projectId: number, parentId: number | null): Promise<Array<{ type: 'folder' | 'snippet', data: Folder | Snippet }>>;
+  
   // Utility
   repaginate(projectId: number): Promise<void>;
 }
@@ -182,6 +185,30 @@ export class DatabaseStorage implements IStorage {
 
   async deleteSnippet(id: number): Promise<void> {
     await db.delete(snippets).where(eq(snippets.id, id));
+  }
+
+  // Unified ordering (mirrors sidebar logic exactly)
+  async getOrderedChildren(projectId: number, parentId: number | null): Promise<Array<{ type: 'folder' | 'snippet', data: Folder | Snippet }>> {
+    // Get folders and snippets using the same logic as the sidebar
+    const childFolders = await this.getFoldersByParent(projectId, parentId ?? undefined);
+    
+    // Get ALL project snippets first, then filter by folder to ensure project isolation
+    const allProjectSnippets = await this.getSnippetsByProject(projectId);
+    const folderSnippets = parentId !== null
+      ? allProjectSnippets.filter(s => s.folderId === parentId)
+      : allProjectSnippets.filter(s => s.folderId === null);
+    
+    // Sort snippets by position (since we filtered manually)
+    folderSnippets.sort((a, b) => (a.position || 0) - (b.position || 0));
+    
+    // Combine in sidebar order: folders first (sorted by position), then snippets (sorted by position)
+    // Storage methods already sort folders by position using .orderBy(asc(position))
+    const children: Array<{ type: 'folder' | 'snippet', data: Folder | Snippet }> = [
+      ...childFolders.map(f => ({ type: 'folder' as const, data: f as Folder | Snippet })),
+      ...folderSnippets.map(s => ({ type: 'snippet' as const, data: s as Folder | Snippet }))
+    ];
+    
+    return children;
   }
 
   // Utility methods

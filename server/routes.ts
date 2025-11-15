@@ -220,6 +220,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/projects/:projectId/folders/:folderId/export", async (req, res) => {
+    try {
+      const projectId = parseInt(req.params.projectId);
+      const folderId = parseInt(req.params.folderId);
+      
+      // Get all folders and snippets
+      const allFolders = await storage.getFoldersByProject(projectId);
+      const allSnippets = await storage.getSnippetsByProject(projectId);
+      
+      // Find the target folder
+      const targetFolder = allFolders.find(f => f.id === folderId);
+      if (!targetFolder) {
+        return res.status(404).json({ message: "Folder not found" });
+      }
+      
+      // Recursive function to export folder and its contents
+      const exportFolder = (folder: any, depth: number = 0): string => {
+        const indent = '  '.repeat(depth);
+        let content = '';
+        
+        // Add folder heading (except for root folder being exported)
+        if (depth > 0) {
+          content += `\n${indent}=== ${folder.name} ===\n\n`;
+        } else {
+          content += `=== ${folder.name} ===\n\n`;
+        }
+        
+        // Mirror the sidebar's ordering logic EXACTLY: folders first (sorted by position), then snippets (sorted by position)
+        // This matches the UI: childFolders.sort((a, b) => a.position - b.position)
+        // Handle null/undefined: use ?? to maintain natural sort behavior while fixing TypeScript errors
+        const subfolders = allFolders
+          .filter(f => f.parentId === folder.id)
+          .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+          .map(f => ({ type: 'folder' as const, data: f }));
+        
+        const folderSnippets = allSnippets
+          .filter(s => s.folderId === folder.id)
+          .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+          .map(s => ({ type: 'snippet' as const, data: s }));
+        
+        // Combine in the same order as the sidebar: folders first, then snippets
+        const children = [...subfolders, ...folderSnippets];
+        
+        // Process children in order
+        for (const child of children) {
+          if (child.type === 'snippet') {
+            // Indent each line of snippet content
+            const lines = child.data.content.split('\n');
+            const indentedContent = lines.map((line: string) => `${indent}${line}`).join('\n');
+            content += `${indentedContent}\n\n`;
+          } else {
+            // Recursively export subfolder
+            content += exportFolder(child.data, depth + 1);
+          }
+        }
+        
+        return content;
+      };
+      
+      const content = exportFolder(targetFolder);
+      
+      res.setHeader('Content-Type', 'text/plain');
+      res.setHeader('Content-Disposition', `attachment; filename="${targetFolder.name}.txt"`);
+      res.send(content);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to export folder" });
+    }
+  });
+
   // Utility routes
   app.post("/api/projects/:projectId/repaginate", async (req, res) => {
     try {

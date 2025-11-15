@@ -245,13 +245,16 @@ export default function Home() {
   };
 
   // Handle file import
-  const handleImport = async (file: File, separator: string = '[SO]') => {
+  const handleImport = async (file: File, separator: string = '[SO]', folderId?: number | null) => {
     try {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('separator', separator);
-      if (selectedFolder?.id) {
-        formData.append('folderId', selectedFolder.id.toString());
+      
+      // Use provided folderId, or fall back to selectedFolder
+      const targetFolderId = folderId !== undefined ? folderId : selectedFolder?.id;
+      if (targetFolderId) {
+        formData.append('folderId', targetFolderId.toString());
       }
 
       const response = await fetch(`/api/projects/${projectId}/import`, {
@@ -264,7 +267,7 @@ export default function Home() {
       const result = await response.json();
       toast({
         title: "Import successful",
-        description: `Imported ${result.snippets.length} snippets.`,
+        description: `Imported ${result.snippets.length} snippets${targetFolderId ? ' into folder' : ''}.`,
       });
     } catch (error) {
       toast({
@@ -472,27 +475,53 @@ export default function Home() {
             setContextMenu(null);
           }}
           onImport={() => {
-            if (contextMenu.type === 'folder') {
+            if (contextMenu.type === 'folder' && contextMenu.item) {
+              const folderId = contextMenu.item.id;
               // Create file input for import
               const input = document.createElement('input');
               input.type = 'file';
               input.accept = '.txt,.md';
               input.onchange = async (e) => {
                 const file = (e.target as HTMLInputElement).files?.[0];
-                if (file && contextMenu.item) {
-                  await handleImport(file, '[SO]');
+                if (file) {
+                  await handleImport(file, '[SO]', folderId);
                 }
               };
               input.click();
             }
             setContextMenu(null);
           }}
-          onExport={() => {
-            if (contextMenu.type === 'folder') {
-              toast({
-                title: "Export Folder",
-                description: "Folder export functionality will be implemented soon.",
-              });
+          onExport={async () => {
+            if (contextMenu.type === 'folder' && contextMenu.item) {
+              const folderId = contextMenu.item.id;
+              const folderName = (contextMenu.item as Folder).name;
+              
+              try {
+                const response = await fetch(`/api/projects/${projectId}/folders/${folderId}/export`);
+                
+                if (!response.ok) throw new Error('Export failed');
+                
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${folderName}.txt`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                
+                toast({
+                  title: "Export successful",
+                  description: `Exported folder "${folderName}" contents.`,
+                });
+              } catch (error) {
+                toast({
+                  title: "Export failed",
+                  description: "Failed to export folder contents.",
+                  variant: "destructive",
+                });
+              }
             }
             setContextMenu(null);
           }}

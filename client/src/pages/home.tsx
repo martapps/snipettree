@@ -73,7 +73,23 @@ export default function Home() {
   // Handle folder navigation
   const handleFolderOpen = (folder: Folder) => {
     setSelectedFolder(folder);
-    setBreadcrumb([...breadcrumb, folder.name]);
+    
+    // Build breadcrumb path from folder ancestry
+    const buildBreadcrumb = (targetFolder: Folder): string[] => {
+      const path: string[] = [];
+      let current: Folder | undefined = targetFolder;
+      
+      // Traverse up to root, building path
+      while (current) {
+        path.unshift(current.name);
+        current = folders?.find(f => f.id === current?.parentId);
+      }
+      
+      // Prepend "Project" root
+      return ["Project", ...path];
+    };
+    
+    setBreadcrumb(buildBreadcrumb(folder));
   };
 
   const handleBreadcrumbClick = (index: number) => {
@@ -81,10 +97,28 @@ export default function Home() {
       setSelectedFolder(null);
       setBreadcrumb(["Project"]);
     } else {
-      // Find parent folder
+      // Navigate to folder by reconstructing the path from breadcrumb
       const newBreadcrumb = breadcrumb.slice(0, index + 1);
       setBreadcrumb(newBreadcrumb);
-      // Set appropriate folder based on breadcrumb
+      
+      // Find the target folder by traversing the breadcrumb path
+      // Skip index 0 (Project) and traverse from root following folder names
+      let currentFolder: Folder | null = null;
+      for (let i = 1; i <= index; i++) {
+        const folderName = newBreadcrumb[i];
+        const parentId = currentFolder?.id || null;
+        const found = folders?.find(f => f.name === folderName && f.parentId === parentId);
+        if (found) {
+          currentFolder = found;
+        } else {
+          // If we can't find the folder, go back to root
+          setSelectedFolder(null);
+          setBreadcrumb(["Project"]);
+          return;
+        }
+      }
+      
+      setSelectedFolder(currentFolder);
     }
   };
 

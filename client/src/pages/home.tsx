@@ -26,6 +26,7 @@ export default function Home() {
   // State management
   const [selectedFolder, setSelectedFolder] = useState<Folder | null>(null);
   const [selectedSnippet, setSelectedSnippet] = useState<Snippet | null>(null);
+  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
   const [breadcrumb, setBreadcrumb] = useState<string[]>(["Project"]);
   const [zoom, setZoom] = useState(100);
   const [showSettings, setShowSettings] = useState(false);
@@ -64,6 +65,33 @@ export default function Home() {
     deleteSnippet,
     repaginate,
   } = useSnippets(projectId);
+
+  // Handle multi-select on canvas
+  const handleCardClick = (e: React.MouseEvent, id: number, type: 'folder' | 'snippet') => {
+    const itemKey = `${type}-${id}`;
+    
+    if (e.ctrlKey || e.metaKey) {
+      // Ctrl+Click: Toggle selection
+      e.stopPropagation();
+      setSelectedItemIds((prev) => {
+        const newSet = new Set(prev);
+        if (newSet.has(itemKey)) {
+          newSet.delete(itemKey);
+        } else {
+          newSet.add(itemKey);
+        }
+        return newSet;
+      });
+    } else {
+      // Regular click: Clear selection
+      setSelectedItemIds(new Set());
+    }
+  };
+  
+  const handleCanvasClick = () => {
+    // Click on canvas background clears selection
+    setSelectedItemIds(new Set());
+  };
 
   // Handle context menu
   const handleContextMenu = (e: React.MouseEvent, item: Folder | Snippet, type: 'folder' | 'snippet') => {
@@ -418,6 +446,7 @@ export default function Home() {
           snippets={snippets}
           selectedFolder={selectedFolder}
           selectedSnippet={selectedSnippet}
+          selectedItemIds={selectedItemIds}
           zoom={zoom}
           gridMode={gridMode}
           gridSize={gridSize}
@@ -426,6 +455,8 @@ export default function Home() {
           onFolderOpen={handleFolderOpen}
           onSnippetEdit={handleEditSnippet}
           onContextMenu={handleContextMenu}
+          onCardClick={handleCardClick}
+          onCanvasClick={handleCanvasClick}
           onUpdateFolder={(id, updates) => updateFolder.mutate({ id, ...updates })}
           onUpdateSnippet={(id, updates) => updateSnippet.mutate({ id, ...updates })}
         />

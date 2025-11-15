@@ -10,6 +10,7 @@ interface SnippetCardProps {
   snippet: Snippet;
   onEdit: (snippet: Snippet) => void;
   onContextMenu: (e: React.MouseEvent, snippet: Snippet, type: 'snippet') => void;
+  onClick: (e: React.MouseEvent, id: number, type: 'folder' | 'snippet') => void;
   onDrag: (id: number, type: 'snippet') => void;
   isDragging: boolean;
   isSelected?: boolean;
@@ -20,6 +21,7 @@ export default function SnippetCard({
   snippet,
   onEdit,
   onContextMenu,
+  onClick,
   onDrag,
   isDragging,
   isSelected = false,
@@ -69,8 +71,10 @@ export default function SnippetCard({
           isSelected ? 'ring-2 ring-blue-500 shadow-xl scale-105' : ''
         }`}
         style={{ width: `${width}px`, height: `${height}px` }}
+        onClick={(e) => onClick(e, snippet.id, 'snippet')}
         onDoubleClick={() => onEdit(snippet)}
         onContextMenu={(e) => onContextMenu(e, snippet, 'snippet')}
+        data-testid={`snippet-card-${snippet.id}`}
       >
         <div className="p-4 h-full flex flex-col">
           <div className="flex items-center justify-between mb-2">

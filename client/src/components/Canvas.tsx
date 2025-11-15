@@ -11,6 +11,7 @@ interface CanvasProps {
   snippets?: Snippet[];
   selectedFolder: Folder | null;
   selectedSnippet: Snippet | null;
+  selectedItemIds: Set<string>;
   zoom: number;
   gridMode?: boolean;
   gridSize?: number;
@@ -19,6 +20,8 @@ interface CanvasProps {
   onFolderOpen: (folder: Folder) => void;
   onSnippetEdit: (snippet: Snippet) => void;
   onContextMenu: (e: React.MouseEvent, item: Folder | Snippet, type: 'folder' | 'snippet') => void;
+  onCardClick: (e: React.MouseEvent, id: number, type: 'folder' | 'snippet') => void;
+  onCanvasClick: () => void;
   onUpdateFolder: (id: number, updates: Partial<Folder>) => void;
   onUpdateSnippet: (id: number, updates: Partial<Snippet>) => void;
 }
@@ -28,6 +31,7 @@ export default function Canvas({
   snippets = [],
   selectedFolder,
   selectedSnippet,
+  selectedItemIds,
   zoom,
   gridMode = false,
   gridSize = 20,
@@ -36,6 +40,8 @@ export default function Canvas({
   onFolderOpen,
   onSnippetEdit,
   onContextMenu,
+  onCardClick,
+  onCanvasClick,
   onUpdateFolder,
   onUpdateSnippet,
 }: CanvasProps) {
@@ -148,6 +154,7 @@ export default function Canvas({
           canvasRef.current = node;
           drop(node);
         }, [drop])}
+        onClick={onCanvasClick}
         className={`flex-1 overflow-auto corkboard-texture relative ${
           gridMode ? 'canvas-grid' : ''
         }`}
@@ -162,6 +169,7 @@ export default function Canvas({
             backgroundSize: `${gridSize}px ${gridSize}px`,
           }),
         }}
+        data-testid="canvas-background"
       >
         <div className="min-w-full min-h-full p-8" style={{ width: '200%', height: '200%' }}>
           {/* Render Folders */}
@@ -171,8 +179,10 @@ export default function Canvas({
               folder={folder}
               onOpen={onFolderOpen}
               onContextMenu={onContextMenu}
+              onClick={onCardClick}
               onDrag={handleItemDrag}
               isDragging={draggedItem?.id === folder.id && draggedItem?.type === 'folder'}
+              isSelected={selectedItemIds.has(`folder-${folder.id}`)}
               cardSize={cardSize}
             />
           ))}
@@ -184,9 +194,10 @@ export default function Canvas({
               snippet={snippet}
               onEdit={onSnippetEdit}
               onContextMenu={onContextMenu}
+              onClick={onCardClick}
               onDrag={handleItemDrag}
               isDragging={draggedItem?.id === snippet.id && draggedItem?.type === 'snippet'}
-              isSelected={selectedSnippet?.id === snippet.id}
+              isSelected={selectedItemIds.has(`snippet-${snippet.id}`) || selectedSnippet?.id === snippet.id}
               cardSize={cardSize}
             />
           ))}
@@ -226,7 +237,7 @@ export default function Canvas({
       <div className="bg-white border-t border-gray-200 px-4 py-2 flex items-center justify-between text-xs text-gray-500">
         <div className="flex items-center space-x-4">
           <span>{itemCount} items on canvas</span>
-          <span>{draggedItem ? '1 selected' : '0 selected'}</span>
+          <span data-testid="selected-count">{selectedItemIds.size} selected</span>
         </div>
         <div className="flex items-center space-x-4">
           <span>Zoom: {zoom}%</span>

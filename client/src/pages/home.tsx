@@ -11,6 +11,7 @@ import FolderSelector from "@/components/FolderSelector";
 import { useToast } from "@/hooks/use-toast";
 import { useSnippets } from "@/hooks/useSnippets";
 import { useProject } from "@/hooks/useProject";
+import { queryClient } from "@/lib/queryClient";
 import type { Folder, Snippet } from "@shared/schema";
 
 export default function Home() {
@@ -320,12 +321,20 @@ export default function Home() {
   // Handle repagination
   const handleRepaginate = async () => {
     try {
-      await fetch(`/api/projects/${projectId}/repaginate`, {
+      const response = await fetch(`/api/projects/${projectId}/repaginate`, {
         method: 'POST',
       });
+      
+      if (!response.ok) {
+        throw new Error('Repagination failed');
+      }
+      
+      // Invalidate queries to refresh snippet data with new page numbers
+      queryClient.invalidateQueries({ queryKey: ['/api/projects', projectId, 'snippets'] });
+      
       toast({
         title: "Repagination complete",
-        description: "Page numbers have been updated.",
+        description: "Page numbers have been updated based on the current tree order.",
       });
     } catch (error) {
       toast({

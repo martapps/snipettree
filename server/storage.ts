@@ -198,58 +198,47 @@ export class DatabaseStorage implements IStorage {
       ? allProjectSnippets.filter(s => s.folderId === parentId)
       : allProjectSnippets.filter(s => s.folderId === null);
     
-    // Sort snippets by position (since we filtered manually)
-    folderSnippets.sort((a, b) => (a.position || 0) - (b.position || 0));
-    
-    // Combine in sidebar order: folders first (sorted by position), then snippets (sorted by position)
-    // Storage methods already sort folders by position using .orderBy(asc(position))
+    // Combine folders and snippets into single array with type information
     const children: Array<{ type: 'folder' | 'snippet', data: Folder | Snippet }> = [
       ...childFolders.map(f => ({ type: 'folder' as const, data: f as Folder | Snippet })),
       ...folderSnippets.map(s => ({ type: 'snippet' as const, data: s as Folder | Snippet }))
     ];
+    
+    // Sort by position field (treat null as maximal value so explicitly positioned items have priority)
+    children.sort((a, b) => {
+      const posA = a.data.position ?? Number.MAX_SAFE_INTEGER;
+      const posB = b.data.position ?? Number.MAX_SAFE_INTEGER;
+      return posA - posB;
+    });
     
     return children;
   }
 
   // Utility methods
   async repaginate(projectId: number): Promise<void> {
-    // Get all folders and snippets for the project
-    const projectFolders = await this.getFoldersByProject(projectId);
-    const projectSnippets = await this.getSnippetsByProject(projectId);
-    
     let pageNumber = 1;
     
-    // Update page numbers based on hierarchy and position
-    const updatePages = async (items: (Folder | Snippet)[], isSnippet: boolean) => {
-      for (const item of items) {
-        if (isSnippet) {
+    // Recursive depth-first traversal using getOrderedChildren (matches sidebar exactly)
+    const processLevel = async (parentId: number | null) => {
+      const children = await this.getOrderedChildren(projectId, parentId);
+      
+      for (const child of children) {
+        if (child.type === 'snippet') {
+          // Assign page number to snippet
           await db
             .update(snippets)
             .set({ pageNumber })
-            .where(eq(snippets.id, item.id));
+            .where(eq(snippets.id, child.data.id));
           pageNumber++;
+        } else if (child.type === 'folder') {
+          // Recursively process folder contents
+          await processLevel(child.data.id);
         }
       }
     };
     
-    // Process root level snippets first
-    const rootSnippets = projectSnippets.filter(s => !s.folderId);
-    await updatePages(rootSnippets, true);
-    
-    // Then process folders and their contents
-    const processFolderHierarchy = async (parentId?: number) => {
-      const childFolders = projectFolders.filter(f => f.parentId === parentId);
-      
-      for (const folder of childFolders) {
-        const folderSnippets = projectSnippets.filter(s => s.folderId === folder.id);
-        await updatePages(folderSnippets, true);
-        
-        // Recursively process subfolders
-        await processFolderHierarchy(folder.id);
-      }
-    };
-    
-    await processFolderHierarchy();
+    // Start from root level (parentId = null)
+    await processLevel(null);
   }
 
   private calculateWordCount(content: string): number {

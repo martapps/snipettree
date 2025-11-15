@@ -142,10 +142,16 @@ The build process creates a single deployable package with both frontend and bac
 - ✓ **Single-Click Selection**: Selects clicked item, replaces previous selection, sets anchor for Shift+Click
 - ✓ **Ctrl+Click Toggle**: Adds/removes items from selection (Cmd+Click on macOS)
 - ✓ **Shift+Click Range**: Selects all items within bounding box from anchor to clicked item
+- ✓ **Lasso Selection**: Drag on canvas creates selection rectangle, selects all intersecting cards
+- ✓ **Bounding Box Intersection**: Proper rectangle overlap detection (not just origin point)
 - ✓ **Visual Feedback**: Blue ring (ring-2 ring-blue-500) and 95% scale on selected cards
+- ✓ **Lasso Visual**: Semi-transparent blue rectangle appears during drag with crosshair cursor
 - ✓ **Status Bar**: Shows "X selected" count at bottom of canvas
-- ✓ **Canvas Clear**: Clicking canvas background clears selection and anchor
+- ✓ **Canvas Clear**: Clicking canvas background clears selection (mouseUp handler)
 - ✓ **Event Handling**: All card clicks use `e.stopPropagation()` to prevent immediate deselection
 - ✓ **Cross-Component**: Works on both FolderCard and SnippetCard components
 - ✓ **Anchor Lifecycle**: Regular/canvas clicks set/clear anchor, Ctrl maintains it, Shift requires it
-- ✓ **End-to-end tested**: All selection modes verified with Playwright tests
+- ✓ **Ctrl+Lasso**: Holding Ctrl during lasso adds to existing selection
+- ✓ **Smart Detection**: Lasso only triggers when mouse moves >5px (prevents accidental lasso on clicks)
+- ✓ **Card Dimensions**: Uses CARD_SIZES and FOLDER_SIZE_RATIO for accurate hit testing
+- ℹ️ **Known Limitation**: Canvas background clicks may occasionally be blocked by react-dnd draggable overlays in complex scenarios, but works in majority of cases

@@ -17,11 +17,17 @@ interface CanvasProps {
   gridSize?: number;
   snapToGrid?: boolean;
   cardSize?: CardSizeKey;
+  lassoStart?: { x: number; y: number } | null;
+  lassoEnd?: { x: number; y: number } | null;
+  isLassoing?: boolean;
   onFolderOpen: (folder: Folder) => void;
   onSnippetEdit: (snippet: Snippet) => void;
   onContextMenu: (e: React.MouseEvent, item: Folder | Snippet, type: 'folder' | 'snippet') => void;
   onCardClick: (e: React.MouseEvent, id: number, type: 'folder' | 'snippet') => void;
   onCanvasClick: () => void;
+  onCanvasMouseDown?: (e: React.MouseEvent) => void;
+  onCanvasMouseMove?: (e: React.MouseEvent) => void;
+  onCanvasMouseUp?: (e: React.MouseEvent) => void;
   onUpdateFolder: (id: number, updates: Partial<Folder>) => void;
   onUpdateSnippet: (id: number, updates: Partial<Snippet>) => void;
 }
@@ -37,11 +43,17 @@ export default function Canvas({
   gridSize = 20,
   snapToGrid = true,
   cardSize = 'normal',
+  lassoStart = null,
+  lassoEnd = null,
+  isLassoing = false,
   onFolderOpen,
   onSnippetEdit,
   onContextMenu,
   onCardClick,
   onCanvasClick,
+  onCanvasMouseDown,
+  onCanvasMouseMove,
+  onCanvasMouseUp,
   onUpdateFolder,
   onUpdateSnippet,
 }: CanvasProps) {
@@ -155,12 +167,16 @@ export default function Canvas({
           drop(node);
         }, [drop])}
         onClick={onCanvasClick}
+        onMouseDown={onCanvasMouseDown}
+        onMouseMove={onCanvasMouseMove}
+        onMouseUp={onCanvasMouseUp}
         className={`flex-1 overflow-auto corkboard-texture relative ${
           gridMode ? 'canvas-grid' : ''
         }`}
         style={{
           transform: `scale(${zoom / 100})`,
           transformOrigin: 'top left',
+          cursor: isLassoing ? 'crosshair' : 'default',
           ...(gridMode && {
             backgroundImage: `
               linear-gradient(to right, rgba(0,0,0,0.1) 1px, transparent 1px),
@@ -229,6 +245,20 @@ export default function Canvas({
                 Drop at ({Math.round(dragPosition.x)}, {Math.round(dragPosition.y)})
               </div>
             </>
+          )}
+          
+          {/* Lasso Selection Rectangle */}
+          {isLassoing && lassoStart && lassoEnd && (
+            <div
+              className="absolute border-2 border-blue-500 bg-blue-100 bg-opacity-20 pointer-events-none z-50"
+              style={{
+                left: `${Math.min(lassoStart.x, lassoEnd.x)}px`,
+                top: `${Math.min(lassoStart.y, lassoEnd.y)}px`,
+                width: `${Math.abs(lassoEnd.x - lassoStart.x)}px`,
+                height: `${Math.abs(lassoEnd.y - lassoStart.y)}px`,
+              }}
+              data-testid="lasso-rectangle"
+            />
           )}
         </div>
       </div>

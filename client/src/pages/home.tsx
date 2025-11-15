@@ -13,6 +13,7 @@ import { useSnippets } from "@/hooks/useSnippets";
 import { useProject } from "@/hooks/useProject";
 import { queryClient } from "@/lib/queryClient";
 import type { Folder, Snippet } from "@shared/schema";
+import { CARD_SIZES, FOLDER_SIZE_RATIO } from "@shared/constants";
 
 export default function Home() {
   const { id } = useParams<{ id?: string }>();
@@ -53,6 +54,11 @@ export default function Home() {
     item: Folder | Snippet;
     type: 'folder' | 'snippet';
   } | null>(null);
+  
+  // Lasso selection state
+  const [lassoStart, setLassoStart] = useState<{ x: number; y: number } | null>(null);
+  const [lassoEnd, setLassoEnd] = useState<{ x: number; y: number } | null>(null);
+  const [isLassoing, setIsLassoing] = useState(false);
 
   // Custom hooks
   const {
@@ -157,6 +163,135 @@ export default function Home() {
     // Click on canvas background clears selection and anchor
     setSelectedItemIds(new Set());
     setLastClickedItem(null);
+  };
+
+  // Handle lasso selection
+  const handleCanvasMouseDown = (e: React.MouseEvent) => {
+    // Check if click is NOT on a card (by checking data-testid)
+    const target = e.target as HTMLElement;
+    const isCard = target.closest('[data-testid^="snippet-card-"], [data-testid^="folder-card-"]');
+    
+    if (!isCard) {
+      // Click is on canvas background, not on a card
+      const canvasElement = e.currentTarget;
+      const canvasRect = canvasElement.getBoundingClientRect();
+      setLassoStart({
+        x: e.clientX - canvasRect.left,
+        y: e.clientY - canvasRect.top,
+      });
+      setLassoEnd({
+        x: e.clientX - canvasRect.left,
+        y: e.clientY - canvasRect.top,
+      });
+      // Don't set isLassoing here - wait for movement in handleCanvasMouseMove
+    }
+  };
+
+  const handleCanvasMouseMove = (e: React.MouseEvent) => {
+    if (lassoStart) {
+      const canvasRect = e.currentTarget.getBoundingClientRect();
+      const currentX = e.clientX - canvasRect.left;
+      const currentY = e.clientY - canvasRect.top;
+      
+      if (!isLassoing) {
+        // Check if mouse has moved enough to start lasso (more than 5px)
+        const dx = Math.abs(currentX - lassoStart.x);
+        const dy = Math.abs(currentY - lassoStart.y);
+        if (dx > 5 || dy > 5) {
+          setIsLassoing(true);
+        }
+      }
+      
+      if (isLassoing) {
+        setLassoEnd({ x: currentX, y: currentY });
+      }
+    }
+  };
+
+  const handleCanvasMouseUp = (e: React.MouseEvent) => {
+    if (isLassoing && lassoStart && lassoEnd) {
+      // Calculate lasso rectangle in canvas coordinates (accounting for zoom and padding)
+      const zoomFactor = zoom / 100;
+      // The inner div has 32px (2rem/8*4) padding, account for it
+      const padding = 32;
+      const lassoMinX = (Math.min(lassoStart.x, lassoEnd.x) - padding) / zoomFactor;
+      const lassoMaxX = (Math.max(lassoStart.x, lassoEnd.x) - padding) / zoomFactor;
+      const lassoMinY = (Math.min(lassoStart.y, lassoEnd.y) - padding) / zoomFactor;
+      const lassoMaxY = (Math.max(lassoStart.y, lassoEnd.y) - padding) / zoomFactor;
+
+      // Get card dimensions based on current card size setting
+      const snippetSize = CARD_SIZES[cardSize];
+      const folderWidth = Math.round(snippetSize.width * FOLDER_SIZE_RATIO);
+      const folderHeight = Math.round(snippetSize.height * FOLDER_SIZE_RATIO);
+
+      // Helper function to check if two rectangles intersect
+      const rectanglesIntersect = (
+        x1: number, y1: number, w1: number, h1: number,
+        x2: number, y2: number, w2: number, h2: number
+      ) => {
+        return !(x1 + w1 < x2 || x2 + w2 < x1 || y1 + h1 < y2 || y2 + h2 < y1);
+      };
+
+      // Find all items that intersect with the lasso
+      const newSelection = new Set<string>();
+
+      // Check all visible folders
+      const visibleFolders = selectedFolder 
+        ? folders?.filter(f => f.parentId === selectedFolder.id) || []
+        : folders?.filter(f => !f.parentId) || [];
+
+      visibleFolders.forEach(folder => {
+        const cardX = folder.canvasX || 0;
+        const cardY = folder.canvasY || 0;
+        const lassoWidth = lassoMaxX - lassoMinX;
+        const lassoHeight = lassoMaxY - lassoMinY;
+        
+        if (rectanglesIntersect(
+          cardX, cardY, folderWidth, folderHeight,
+          lassoMinX, lassoMinY, lassoWidth, lassoHeight
+        )) {
+          newSelection.add(`folder-${folder.id}`);
+        }
+      });
+
+      // Check all visible snippets
+      const visibleSnippets = selectedFolder
+        ? snippets?.filter(s => s.folderId === selectedFolder.id) || []
+        : snippets?.filter(s => !s.folderId) || [];
+
+      visibleSnippets.forEach(snippet => {
+        const cardX = snippet.canvasX || 0;
+        const cardY = snippet.canvasY || 0;
+        const lassoWidth = lassoMaxX - lassoMinX;
+        const lassoHeight = lassoMaxY - lassoMinY;
+        
+        if (rectanglesIntersect(
+          cardX, cardY, snippetSize.width, snippetSize.height,
+          lassoMinX, lassoMinY, lassoWidth, lassoHeight
+        )) {
+          newSelection.add(`snippet-${snippet.id}`);
+        }
+      });
+
+      // If Ctrl/Cmd is held, add to existing selection, otherwise replace
+      if (e.ctrlKey || e.metaKey) {
+        setSelectedItemIds(prev => {
+          const combined = new Set(prev);
+          newSelection.forEach(item => combined.add(item));
+          return combined;
+        });
+      } else {
+        setSelectedItemIds(newSelection);
+      }
+    } else if (lassoStart && !isLassoing) {
+      // Click without drag (no lasso) - clear selection
+      handleCanvasClick();
+    }
+    
+    // Always clear lasso state on mouse up
+    setIsLassoing(false);
+    setLassoStart(null);
+    setLassoEnd(null);
   };
 
   // Handle context menu
@@ -518,11 +653,17 @@ export default function Home() {
           gridSize={gridSize}
           snapToGrid={snapToGrid}
           cardSize={cardSize}
+          lassoStart={lassoStart}
+          lassoEnd={lassoEnd}
+          isLassoing={isLassoing}
           onFolderOpen={handleFolderOpen}
           onSnippetEdit={handleEditSnippet}
           onContextMenu={handleContextMenu}
           onCardClick={handleCardClick}
           onCanvasClick={handleCanvasClick}
+          onCanvasMouseDown={handleCanvasMouseDown}
+          onCanvasMouseMove={handleCanvasMouseMove}
+          onCanvasMouseUp={handleCanvasMouseUp}
           onUpdateFolder={(id, updates) => updateFolder.mutate({ id, ...updates })}
           onUpdateSnippet={(id, updates) => updateSnippet.mutate({ id, ...updates })}
         />

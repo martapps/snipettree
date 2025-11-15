@@ -32,6 +32,7 @@ interface SidebarTreeProps {
   onDeleteFolder: (id: number) => void;
   onDeleteSnippet: (id: number) => void;
   onMoveItem: (item: FolderType | Snippet, targetFolderId: number | null, position: number) => void;
+  insertionLineColor?: string;
 }
 
 // Drag item type
@@ -63,6 +64,7 @@ export default function SidebarTree({
   onDeleteFolder,
   onDeleteSnippet,
   onMoveItem,
+  insertionLineColor = '#3B82F6',
 }: SidebarTreeProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [expandedFolders, setExpandedFolders] = useState<Set<number>>(new Set());
@@ -263,11 +265,19 @@ export default function SidebarTree({
           {/* Drop zone before */}
           <div 
             ref={dropBefore} 
-            className="h-0.5 relative"
+            className="h-1 relative"
             onDragLeave={() => setDropTarget(null)}
           >
             {dropTarget?.parentId === parentId && dropTarget?.position === position && dropTarget?.type === 'before' && (
-              <div className="absolute inset-x-0 h-0.5 bg-blue-500" style={{ marginLeft: `${depth * 16}px` }} />
+              <div 
+                className="absolute inset-x-0 h-1 rounded-full shadow-md transition-all duration-150 animate-pulse" 
+                style={{ 
+                  backgroundColor: insertionLineColor,
+                  marginLeft: `${depth * 16 + 8}px`,
+                  marginRight: '8px',
+                  boxShadow: `0 0 8px ${insertionLineColor}80`
+                }} 
+              />
             )}
           </div>
 
@@ -391,11 +401,19 @@ export default function SidebarTree({
           {/* Drop zone after */}
           <div 
             ref={dropAfter} 
-            className="h-0.5 relative"
+            className="h-1 relative"
             onDragLeave={() => setDropTarget(null)}
           >
             {dropTarget?.parentId === parentId && dropTarget?.position === position + 1 && dropTarget?.type === 'after' && (
-              <div className="absolute inset-x-0 h-0.5 bg-blue-500" style={{ marginLeft: `${depth * 16}px` }} />
+              <div 
+                className="absolute inset-x-0 h-1 rounded-full shadow-md transition-all duration-150 animate-pulse" 
+                style={{ 
+                  backgroundColor: insertionLineColor,
+                  marginLeft: `${depth * 16 + 8}px`,
+                  marginRight: '8px',
+                  boxShadow: `0 0 8px ${insertionLineColor}80`
+                }} 
+              />
             )}
           </div>
         </div>
@@ -411,11 +429,19 @@ export default function SidebarTree({
           {/* Drop zone before */}
           <div 
             ref={dropBefore} 
-            className="h-0.5 relative"
+            className="h-1 relative"
             onDragLeave={() => setDropTarget(null)}
           >
             {dropTarget?.parentId === parentId && dropTarget?.position === position && dropTarget?.type === 'before' && (
-              <div className="absolute inset-x-0 h-0.5 bg-blue-500" style={{ marginLeft: `${depth * 16}px` }} />
+              <div 
+                className="absolute inset-x-0 h-1 rounded-full shadow-md transition-all duration-150 animate-pulse" 
+                style={{ 
+                  backgroundColor: insertionLineColor,
+                  marginLeft: `${depth * 16 + 8 + 20}px`,
+                  marginRight: '8px',
+                  boxShadow: `0 0 8px ${insertionLineColor}80`
+                }} 
+              />
             )}
           </div>
 
@@ -473,11 +499,19 @@ export default function SidebarTree({
           {/* Drop zone after */}
           <div 
             ref={dropAfter} 
-            className="h-0.5 relative"
+            className="h-1 relative"
             onDragLeave={() => setDropTarget(null)}
           >
             {dropTarget?.parentId === parentId && dropTarget?.position === position + 1 && dropTarget?.type === 'after' && (
-              <div className="absolute inset-x-0 h-0.5 bg-blue-500" style={{ marginLeft: `${depth * 16}px` }} />
+              <div 
+                className="absolute inset-x-0 h-1 rounded-full shadow-md transition-all duration-150 animate-pulse" 
+                style={{ 
+                  backgroundColor: insertionLineColor,
+                  marginLeft: `${depth * 16 + 8 + 20}px`,
+                  marginRight: '8px',
+                  boxShadow: `0 0 8px ${insertionLineColor}80`
+                }} 
+              />
             )}
           </div>
         </div>

@@ -9,6 +9,7 @@ export interface ProjectSettings {
   colorPalette?: ColorPalette;
   gridSize?: number;
   gridMode?: boolean;
+  insertionLineColor?: string;
 }
 
 export function useProject(projectId: number) {
@@ -25,6 +26,7 @@ export function useProject(projectId: number) {
     colorPalette: [],
     gridSize: 20,
     gridMode: false,
+    insertionLineColor: '#3B82F6',
     ...(project?.settings as ProjectSettings || {}),
   };
 

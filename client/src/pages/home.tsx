@@ -400,6 +400,7 @@ export default function Home() {
           onDeleteFolder={handleDeleteFolder}
           onDeleteSnippet={handleDeleteSnippet}
           onMoveItem={handleMoveItem}
+          insertionLineColor={settings.insertionLineColor}
         />
         
         <Canvas

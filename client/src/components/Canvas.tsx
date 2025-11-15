@@ -247,7 +247,7 @@ export default function Canvas({
             </>
           )}
           
-          {/* Lasso Selection Rectangle */}
+          {/* Lasso Selection Rectangle - coordinates are in canvas space */}
           {isLassoing && lassoStart && lassoEnd && (
             <div
               className="absolute border-2 border-blue-500 bg-blue-100 bg-opacity-20 pointer-events-none z-50"

@@ -167,125 +167,139 @@ export default function Home() {
 
   // Handle lasso selection
   const handleCanvasMouseDown = (e: React.MouseEvent) => {
-    // Check if click is NOT on a card (by checking data-testid)
-    const target = e.target as HTMLElement;
-    const isCard = target.closest('[data-testid^="snippet-card-"], [data-testid^="folder-card-"]');
+    // Allow lasso to start anywhere on canvas (cards handle their own drag via react-dnd)
+    // Get the scroll container (currentTarget)
+    const scrollContainer = e.currentTarget as HTMLElement;
+    const scrollRect = scrollContainer.getBoundingClientRect();
     
-    if (!isCard) {
-      // Click is on canvas background, not on a card
-      const canvasElement = e.currentTarget;
-      const canvasRect = canvasElement.getBoundingClientRect();
-      setLassoStart({
-        x: e.clientX - canvasRect.left,
-        y: e.clientY - canvasRect.top,
-      });
-      setLassoEnd({
-        x: e.clientX - canvasRect.left,
-        y: e.clientY - canvasRect.top,
-      });
-      // Don't set isLassoing here - wait for movement in handleCanvasMouseMove
-    }
+    // Calculate canvas coordinates accounting for:
+    // 1. Scroll position (scrollLeft, scrollTop)
+    // 2. Zoom factor (divide by zoom to get actual canvas coords)
+    // 3. Padding (32px = 2rem = p-8)
+    const zoomFactor = zoom / 100;
+    const padding = 32;
+    
+    const canvasX = ((e.clientX - scrollRect.left) + scrollContainer.scrollLeft) / zoomFactor - padding;
+    const canvasY = ((e.clientY - scrollRect.top) + scrollContainer.scrollTop) / zoomFactor - padding;
+    
+    setLassoStart({ x: canvasX, y: canvasY });
+    setLassoEnd({ x: canvasX, y: canvasY });
+    // Don't set isLassoing here - wait for movement in handleCanvasMouseMove
   };
 
   const handleCanvasMouseMove = (e: React.MouseEvent) => {
     if (lassoStart) {
-      const canvasRect = e.currentTarget.getBoundingClientRect();
-      const currentX = e.clientX - canvasRect.left;
-      const currentY = e.clientY - canvasRect.top;
+      // Get the scroll container
+      const scrollContainer = e.currentTarget as HTMLElement;
+      const scrollRect = scrollContainer.getBoundingClientRect();
+      
+      // Calculate canvas coordinates with scroll, zoom, and padding
+      const zoomFactor = zoom / 100;
+      const padding = 32;
+      
+      const canvasX = ((e.clientX - scrollRect.left) + scrollContainer.scrollLeft) / zoomFactor - padding;
+      const canvasY = ((e.clientY - scrollRect.top) + scrollContainer.scrollTop) / zoomFactor - padding;
+      
+      // Always update lassoEnd to track cursor position
+      setLassoEnd({ x: canvasX, y: canvasY });
       
       if (!isLassoing) {
-        // Check if mouse has moved enough to start lasso (more than 5px)
-        const dx = Math.abs(currentX - lassoStart.x);
-        const dy = Math.abs(currentY - lassoStart.y);
-        if (dx > 5 || dy > 5) {
+        // Check if mouse has moved enough to start lasso (more than 5px in canvas coordinates)
+        const distance = Math.sqrt(
+          Math.pow(canvasX - lassoStart.x, 2) + 
+          Math.pow(canvasY - lassoStart.y, 2)
+        );
+        if (distance > 5) {
           setIsLassoing(true);
         }
-      }
-      
-      if (isLassoing) {
-        setLassoEnd({ x: currentX, y: currentY });
       }
     }
   };
 
   const handleCanvasMouseUp = (e: React.MouseEvent) => {
-    if (isLassoing && lassoStart && lassoEnd) {
-      // Calculate lasso rectangle in canvas coordinates (accounting for zoom and padding)
-      const zoomFactor = zoom / 100;
-      // The inner div has 32px (2rem/8*4) padding, account for it
-      const padding = 32;
-      const lassoMinX = (Math.min(lassoStart.x, lassoEnd.x) - padding) / zoomFactor;
-      const lassoMaxX = (Math.max(lassoStart.x, lassoEnd.x) - padding) / zoomFactor;
-      const lassoMinY = (Math.min(lassoStart.y, lassoEnd.y) - padding) / zoomFactor;
-      const lassoMaxY = (Math.max(lassoStart.y, lassoEnd.y) - padding) / zoomFactor;
+    // Check if we have a lasso drag (start and end exist and are far enough apart)
+    if (lassoStart && lassoEnd) {
+      const distance = Math.sqrt(
+        Math.pow(lassoEnd.x - lassoStart.x, 2) + 
+        Math.pow(lassoEnd.y - lassoStart.y, 2)
+      );
+      
+      // Only process as lasso if moved more than 5px (otherwise it's a click)
+      if (distance > 5) {
+        // Lasso coordinates are already in canvas space (accounting for scroll, zoom, and padding)
+        const lassoMinX = Math.min(lassoStart.x, lassoEnd.x);
+        const lassoMaxX = Math.max(lassoStart.x, lassoEnd.x);
+        const lassoMinY = Math.min(lassoStart.y, lassoEnd.y);
+        const lassoMaxY = Math.max(lassoStart.y, lassoEnd.y);
 
-      // Get card dimensions based on current card size setting
-      const snippetSize = CARD_SIZES[cardSize];
-      const folderWidth = Math.round(snippetSize.width * FOLDER_SIZE_RATIO);
-      const folderHeight = Math.round(snippetSize.height * FOLDER_SIZE_RATIO);
+        // Get card dimensions based on current card size setting
+        const snippetSize = CARD_SIZES[cardSize];
+        const folderWidth = Math.round(snippetSize.width * FOLDER_SIZE_RATIO);
+        const folderHeight = Math.round(snippetSize.height * FOLDER_SIZE_RATIO);
 
-      // Helper function to check if two rectangles intersect
-      const rectanglesIntersect = (
-        x1: number, y1: number, w1: number, h1: number,
-        x2: number, y2: number, w2: number, h2: number
-      ) => {
-        return !(x1 + w1 < x2 || x2 + w2 < x1 || y1 + h1 < y2 || y2 + h2 < y1);
-      };
+        // Helper function to check if two rectangles intersect
+        const rectanglesIntersect = (
+          x1: number, y1: number, w1: number, h1: number,
+          x2: number, y2: number, w2: number, h2: number
+        ) => {
+          return !(x1 + w1 < x2 || x2 + w2 < x1 || y1 + h1 < y2 || y2 + h2 < y1);
+        };
 
-      // Find all items that intersect with the lasso
-      const newSelection = new Set<string>();
+        // Find all items that intersect with the lasso
+        const newSelection = new Set<string>();
 
-      // Check all visible folders
-      const visibleFolders = selectedFolder 
-        ? folders?.filter(f => f.parentId === selectedFolder.id) || []
-        : folders?.filter(f => !f.parentId) || [];
-
-      visibleFolders.forEach(folder => {
-        const cardX = folder.canvasX || 0;
-        const cardY = folder.canvasY || 0;
-        const lassoWidth = lassoMaxX - lassoMinX;
-        const lassoHeight = lassoMaxY - lassoMinY;
+        // Check all visible folders
+        const visibleFolders = selectedFolder 
+          ? folders?.filter(f => f.parentId === selectedFolder.id) || []
+          : folders?.filter(f => !f.parentId) || [];
         
-        if (rectanglesIntersect(
-          cardX, cardY, folderWidth, folderHeight,
-          lassoMinX, lassoMinY, lassoWidth, lassoHeight
-        )) {
-          newSelection.add(`folder-${folder.id}`);
-        }
-      });
-
-      // Check all visible snippets
-      const visibleSnippets = selectedFolder
-        ? snippets?.filter(s => s.folderId === selectedFolder.id) || []
-        : snippets?.filter(s => !s.folderId) || [];
-
-      visibleSnippets.forEach(snippet => {
-        const cardX = snippet.canvasX || 0;
-        const cardY = snippet.canvasY || 0;
-        const lassoWidth = lassoMaxX - lassoMinX;
-        const lassoHeight = lassoMaxY - lassoMinY;
-        
-        if (rectanglesIntersect(
-          cardX, cardY, snippetSize.width, snippetSize.height,
-          lassoMinX, lassoMinY, lassoWidth, lassoHeight
-        )) {
-          newSelection.add(`snippet-${snippet.id}`);
-        }
-      });
-
-      // If Ctrl/Cmd is held, add to existing selection, otherwise replace
-      if (e.ctrlKey || e.metaKey) {
-        setSelectedItemIds(prev => {
-          const combined = new Set(prev);
-          newSelection.forEach(item => combined.add(item));
-          return combined;
+        visibleFolders.forEach(folder => {
+          const cardX = folder.canvasX || 0;
+          const cardY = folder.canvasY || 0;
+          const lassoWidth = lassoMaxX - lassoMinX;
+          const lassoHeight = lassoMaxY - lassoMinY;
+          
+          if (rectanglesIntersect(
+            cardX, cardY, folderWidth, folderHeight,
+            lassoMinX, lassoMinY, lassoWidth, lassoHeight
+          )) {
+            newSelection.add(`folder-${folder.id}`);
+          }
         });
-      } else {
-        setSelectedItemIds(newSelection);
+
+        // Check all visible snippets
+        const visibleSnippets = selectedFolder
+          ? snippets?.filter(s => s.folderId === selectedFolder.id) || []
+          : snippets?.filter(s => !s.folderId) || [];
+
+        visibleSnippets.forEach(snippet => {
+          const cardX = snippet.canvasX || 0;
+          const cardY = snippet.canvasY || 0;
+          const lassoWidth = lassoMaxX - lassoMinX;
+          const lassoHeight = lassoMaxY - lassoMinY;
+          
+          if (rectanglesIntersect(
+            cardX, cardY, snippetSize.width, snippetSize.height,
+            lassoMinX, lassoMinY, lassoWidth, lassoHeight
+          )) {
+            newSelection.add(`snippet-${snippet.id}`);
+          }
+        });
+
+        // If Ctrl/Cmd is held, add to existing selection, otherwise replace
+        if (e.ctrlKey || e.metaKey) {
+          setSelectedItemIds(prev => {
+            const combined = new Set(prev);
+            newSelection.forEach(item => combined.add(item));
+            return combined;
+          });
+        } else {
+          setSelectedItemIds(newSelection);
+        }
+      } else if (distance <= 5 && !e.ctrlKey && !e.metaKey) {
+        // Click without drag (no lasso) and no modifier key - clear selection
+        handleCanvasClick();
       }
-    } else if (lassoStart && !isLassoing) {
-      // Click without drag (no lasso) - clear selection
-      handleCanvasClick();
     }
     
     // Always clear lasso state on mouse up

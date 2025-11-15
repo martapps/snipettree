@@ -36,6 +36,7 @@ export default function Canvas({
   onUpdateSnippet,
 }: CanvasProps) {
   const [draggedItem, setDraggedItem] = useState<{ id: number; type: 'folder' | 'snippet' } | null>(null);
+  const [dragPosition, setDragPosition] = useState<{ x: number; y: number } | null>(null);
   const canvasRef = useRef<HTMLDivElement | null>(null);
 
   // Filter items based on selected folder OR selected snippet
@@ -58,10 +59,39 @@ export default function Canvas({
   })();
 
   // Setup drop zone for the canvas
-  const [, drop] = useDrop({
+  const [{ isOver }, drop] = useDrop({
     accept: ['snippet', 'folder'],
+    hover: (item: { id: number; type: 'folder' | 'snippet' }, monitor) => {
+      const offset = monitor.getSourceClientOffset();
+      if (offset && canvasRef.current) {
+        const canvasRect = canvasRef.current.getBoundingClientRect();
+        const x = (offset.x - canvasRect.left) / (zoom / 100);
+        const y = (offset.y - canvasRect.top) / (zoom / 100);
+        
+        // Snap to grid if enabled
+        const finalX = snapToGrid ? Math.round(x / gridSize) * gridSize : x;
+        const finalY = snapToGrid ? Math.round(y / gridSize) * gridSize : y;
+        
+        setDragPosition({ x: finalX, y: finalY });
+      }
+    },
     drop: (item: { id: number; type: 'folder' | 'snippet' }, monitor) => {
-      if (!monitor.didDrop()) {
+      // Only handle drops that are directly over the canvas drop zone
+      if (!monitor.isOver({ shallow: true })) {
+        setDraggedItem(null);
+        setDragPosition(null);
+        return;
+      }
+      
+      let finalX: number;
+      let finalY: number;
+      
+      if (dragPosition) {
+        // Use the pre-calculated drag position which is already grid-aligned
+        finalX = dragPosition.x;
+        finalY = dragPosition.y;
+      } else {
+        // Fallback: calculate position on drop (for quick drops without hover)
         const offset = monitor.getSourceClientOffset();
         if (offset && canvasRef.current) {
           const canvasRect = canvasRef.current.getBoundingClientRect();
@@ -69,17 +99,27 @@ export default function Canvas({
           const y = (offset.y - canvasRect.top) / (zoom / 100);
           
           // Snap to grid if enabled
-          const finalX = snapToGrid ? Math.round(x / gridSize) * gridSize : x;
-          const finalY = snapToGrid ? Math.round(y / gridSize) * gridSize : y;
-          
-          if (item.type === 'folder') {
-            onUpdateFolder(item.id, { canvasX: finalX, canvasY: finalY });
-          } else {
-            onUpdateSnippet(item.id, { canvasX: finalX, canvasY: finalY });
-          }
+          finalX = snapToGrid ? Math.round(x / gridSize) * gridSize : x;
+          finalY = snapToGrid ? Math.round(y / gridSize) * gridSize : y;
+        } else {
+          setDraggedItem(null);
+          setDragPosition(null);
+          return; // Cannot calculate position, abort
         }
       }
+      
+      // Clamp to canvas bounds to prevent negative or extremely large positions
+      finalX = Math.max(0, Math.min(finalX, 10000));
+      finalY = Math.max(0, Math.min(finalY, 10000));
+      
+      if (item.type === 'folder') {
+        onUpdateFolder(item.id, { canvasX: finalX, canvasY: finalY });
+      } else {
+        onUpdateSnippet(item.id, { canvasX: finalX, canvasY: finalY });
+      }
+      
       setDraggedItem(null);
+      setDragPosition(null);
     },
     collect: (monitor) => ({
       isOver: monitor.isOver(),
@@ -141,6 +181,35 @@ export default function Canvas({
               isSelected={selectedSnippet?.id === snippet.id}
             />
           ))}
+          
+          {/* Drag Placeholder - shows where item will be dropped */}
+          {draggedItem && dragPosition && isOver && (
+            <>
+              {/* Dotted rectangle placeholder */}
+              <div
+                className="absolute border-2 border-dashed border-blue-400 bg-blue-50 bg-opacity-20 pointer-events-none rounded transition-all duration-75"
+                style={{
+                  left: `${dragPosition.x}px`,
+                  top: `${dragPosition.y}px`,
+                  width: draggedItem.type === 'folder' ? '200px' : '224px',
+                  height: draggedItem.type === 'folder' ? '120px' : '160px',
+                }}
+                data-testid="drag-placeholder"
+              />
+              
+              {/* Location indicator bar */}
+              <div
+                className="absolute bg-blue-600 text-white text-xs px-2 py-1 rounded shadow-lg pointer-events-none z-50"
+                style={{
+                  left: `${dragPosition.x}px`,
+                  top: `${dragPosition.y - 28}px`,
+                }}
+                data-testid="drag-location-indicator"
+              >
+                Drop at ({Math.round(dragPosition.x)}, {Math.round(dragPosition.y)})
+              </div>
+            </>
+          )}
         </div>
       </div>
       
@@ -152,7 +221,7 @@ export default function Canvas({
         </div>
         <div className="flex items-center space-x-4">
           <span>Zoom: {zoom}%</span>
-          {snapToGrid && <span>Snap: On</span>}
+          <span>Snap: {snapToGrid ? 'On' : 'Off'}</span>
         </div>
       </div>
     </main>

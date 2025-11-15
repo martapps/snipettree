@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -6,17 +6,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { X } from "lucide-react";
+import { CARD_SIZES, type CardSizeKey } from "@shared/constants";
+import type { ProjectSettings } from "@/hooks/useProject";
 
 interface SettingsPanelProps {
   isOpen: boolean;
   onClose: () => void;
+  projectSettings: ProjectSettings;
+  onSaveSettings: (settings: Partial<ProjectSettings>) => Promise<void>;
 }
 
-export default function SettingsPanel({ isOpen, onClose }: SettingsPanelProps) {
+export default function SettingsPanel({ isOpen, onClose, projectSettings, onSaveSettings }: SettingsPanelProps) {
   const [settings, setSettings] = useState({
     gridLayout: 'rows',
-    cardSize: [100],
-    gridSpacing: [20],
+    cardSize: (projectSettings?.cardSize || 'normal') as CardSizeKey,
+    gridSpacing: [projectSettings?.gridSize || 20],
     theme: 'light',
     insertionLineColor: '#3B82F6',
     exportFormat: 'docx',
@@ -26,21 +30,34 @@ export default function SettingsPanel({ isOpen, onClose }: SettingsPanelProps) {
     showTutorialTips: true,
     confirmBeforeDelete: true,
   });
+  
+  // Sync local state with projectSettings when it changes or panel opens
+  useEffect(() => {
+    if (projectSettings) {
+      setSettings(prev => ({
+        ...prev,
+        cardSize: (projectSettings.cardSize || 'normal') as CardSizeKey,
+        gridSpacing: [projectSettings.gridSize || 20],
+      }));
+    }
+  }, [projectSettings, isOpen]);
 
   const handleSettingChange = (key: string, value: any) => {
     setSettings(prev => ({ ...prev, [key]: value }));
   };
 
-  const handleSave = () => {
-    // TODO: Save settings to backend/localStorage
-    console.log('Saving settings:', settings);
+  const handleSave = async () => {
+    await onSaveSettings({
+      cardSize: settings.cardSize as CardSizeKey,
+      gridSize: settings.gridSpacing[0],
+    });
     onClose();
   };
 
   const handleReset = () => {
     setSettings({
       gridLayout: 'rows',
-      cardSize: [100],
+      cardSize: 'normal' as CardSizeKey,
       gridSpacing: [20],
       theme: 'light',
       insertionLineColor: '#3B82F6',
@@ -92,14 +109,18 @@ export default function SettingsPanel({ isOpen, onClose }: SettingsPanelProps) {
               
               <div>
                 <Label className="text-sm text-gray-600 mb-2">Card Size</Label>
-                <Slider
-                  value={settings.cardSize}
-                  onValueChange={(value) => handleSettingChange('cardSize', value)}
-                  min={50}
-                  max={150}
-                  step={10}
-                />
-                <div className="text-xs text-gray-500 mt-1">{settings.cardSize[0]}%</div>
+                <Select value={settings.cardSize} onValueChange={(value) => handleSettingChange('cardSize', value)}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(CARD_SIZES).map(([key, { name, width, height }]) => (
+                      <SelectItem key={key} value={key}>
+                        {name} ({width}x{height}px)
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               
               <div>

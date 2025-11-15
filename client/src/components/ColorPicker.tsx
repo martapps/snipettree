@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Palette } from "lucide-react";
+import { DEFAULT_COLOR_PALETTE, type ColorPalette } from "@shared/constants";
 
 interface ColorPickerProps {
   x: number;
@@ -8,20 +9,18 @@ interface ColorPickerProps {
   currentColor: string;
   onSelectColor: (color: string) => void;
   onClose: () => void;
+  colorPalette?: ColorPalette;
 }
 
-const COLORS = [
-  { color: '#3B82F6', name: 'Blue' },
-  { color: '#10B981', name: 'Green' },
-  { color: '#8B5CF6', name: 'Purple' },
-  { color: '#F59E0B', name: 'Orange' },
-  { color: '#EF4444', name: 'Red' },
-  { color: '#8B4513', name: 'Brown' },
-  { color: '#EC4899', name: 'Pink' },
-  { color: '#6B7280', name: 'Gray' },
-];
-
-export default function ColorPicker({ x, y, currentColor, onSelectColor, onClose }: ColorPickerProps) {
+export default function ColorPicker({ 
+  x, 
+  y, 
+  currentColor, 
+  onSelectColor, 
+  onClose,
+  colorPalette = DEFAULT_COLOR_PALETTE as unknown as ColorPalette
+}: ColorPickerProps) {
+  const colors = colorPalette.length > 0 ? colorPalette : DEFAULT_COLOR_PALETTE as unknown as ColorPalette;
   return (
     <>
       {/* Backdrop */}
@@ -40,23 +39,24 @@ export default function ColorPicker({ x, y, currentColor, onSelectColor, onClose
       >
         <div className="text-sm font-medium text-gray-700 mb-2 px-2">Select Color</div>
         <div className="grid grid-cols-4 gap-1">
-          {COLORS.map(({ color, name }) => (
+          {colors.map(({ hex, name }) => (
             <button
-              key={color}
+              key={hex}
               className={`group relative p-2 rounded hover:bg-gray-100 transition-colors ${
-                currentColor === color ? 'bg-gray-100' : ''
+                currentColor === hex ? 'bg-gray-100' : ''
               }`}
               onClick={() => {
-                onSelectColor(color);
+                onSelectColor(hex);
                 onClose();
               }}
               title={name}
+              data-testid={`color-${name.toLowerCase()}`}
             >
               <div 
                 className="w-6 h-6 rounded shadow-sm border border-gray-300"
-                style={{ backgroundColor: color }}
+                style={{ backgroundColor: hex }}
               />
-              {currentColor === color && (
+              {currentColor === hex && (
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div className="w-2 h-2 bg-white rounded-full shadow-md" />
                 </div>

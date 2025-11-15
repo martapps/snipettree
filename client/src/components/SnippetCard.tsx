@@ -3,6 +3,8 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Edit } from "lucide-react";
 import type { Snippet } from "@shared/schema";
+import type { CardSizeKey } from "@shared/constants";
+import { CARD_SIZES } from "@shared/constants";
 
 interface SnippetCardProps {
   snippet: Snippet;
@@ -11,6 +13,7 @@ interface SnippetCardProps {
   onDrag: (id: number, type: 'snippet') => void;
   isDragging: boolean;
   isSelected?: boolean;
+  cardSize?: CardSizeKey;
 }
 
 export default function SnippetCard({
@@ -20,7 +23,9 @@ export default function SnippetCard({
   onDrag,
   isDragging,
   isSelected = false,
+  cardSize = 'normal',
 }: SnippetCardProps) {
+  const { width, height } = CARD_SIZES[cardSize];
   const [{ opacity }, drag] = useDrag({
     type: 'snippet',
     item: () => {
@@ -38,7 +43,7 @@ export default function SnippetCard({
     '#8B5CF6': 'border-purple-400',
     '#F59E0B': 'border-orange-400',
     '#EF4444': 'border-red-400',
-  }[snippet.color] || 'border-blue-400';
+  }[snippet.color || '#3B82F6'] || 'border-blue-400';
 
   const badgeColorClass = {
     '#3B82F6': 'bg-blue-100 text-blue-700',
@@ -46,7 +51,7 @@ export default function SnippetCard({
     '#8B5CF6': 'bg-purple-100 text-purple-700',
     '#F59E0B': 'bg-orange-100 text-orange-700',
     '#EF4444': 'bg-red-100 text-red-700',
-  }[snippet.color] || 'bg-blue-100 text-blue-700';
+  }[snippet.color || '#3B82F6'] || 'bg-blue-100 text-blue-700';
 
   return (
     <div
@@ -60,9 +65,10 @@ export default function SnippetCard({
       }}
     >
       <Card 
-        className={`w-56 h-40 snippet-card cursor-pointer border-l-4 ${borderColorClass} hover:shadow-lg transition-all ${
+        className={`snippet-card cursor-pointer border-l-4 ${borderColorClass} hover:shadow-lg transition-all ${
           isSelected ? 'ring-2 ring-blue-500 shadow-xl scale-105' : ''
         }`}
+        style={{ width: `${width}px`, height: `${height}px` }}
         onDoubleClick={() => onEdit(snippet)}
         onContextMenu={(e) => onContextMenu(e, snippet, 'snippet')}
       >
@@ -89,10 +95,10 @@ export default function SnippetCard({
             <div className="flex items-center space-x-1">
               <Edit className="w-3 h-3 text-gray-400" />
               <span className="text-xs text-gray-400">
-                {new Date(snippet.updatedAt).toLocaleTimeString([], { 
+                {snippet.updatedAt ? new Date(snippet.updatedAt).toLocaleTimeString([], { 
                   hour: '2-digit', 
                   minute: '2-digit' 
-                })}
+                }) : '--:--'}
               </span>
             </div>
           </div>

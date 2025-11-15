@@ -2,6 +2,8 @@ import { useDrag } from "react-dnd";
 import { Card } from "@/components/ui/card";
 import { Folder } from "lucide-react";
 import type { Folder as FolderType } from "@shared/schema";
+import type { CardSizeKey } from "@shared/constants";
+import { CARD_SIZES, FOLDER_SIZE_RATIO } from "@shared/constants";
 
 interface FolderCardProps {
   folder: FolderType;
@@ -9,6 +11,7 @@ interface FolderCardProps {
   onContextMenu: (e: React.MouseEvent, folder: FolderType, type: 'folder') => void;
   onDrag: (id: number, type: 'folder') => void;
   isDragging: boolean;
+  cardSize?: CardSizeKey;
 }
 
 export default function FolderCard({
@@ -17,7 +20,11 @@ export default function FolderCard({
   onContextMenu,
   onDrag,
   isDragging,
+  cardSize = 'normal',
 }: FolderCardProps) {
+  const snippetSize = CARD_SIZES[cardSize];
+  const width = Math.round(snippetSize.width * FOLDER_SIZE_RATIO);
+  const height = Math.round(snippetSize.height * FOLDER_SIZE_RATIO);
   const [{ opacity }, drag] = useDrag({
     type: 'folder',
     item: () => {
@@ -41,7 +48,8 @@ export default function FolderCard({
       }}
     >
       <Card 
-        className="w-48 h-32 snippet-card cursor-pointer hover:shadow-lg transition-all"
+        className="snippet-card cursor-pointer hover:shadow-lg transition-all"
+        style={{ width: `${width}px`, height: `${height}px` }}
         onDoubleClick={() => onOpen(folder)}
         onContextMenu={(e) => onContextMenu(e, folder, 'folder')}
       >

@@ -3,6 +3,8 @@ import { useDrop } from "react-dnd";
 import SnippetCard from "./SnippetCard";
 import FolderCard from "./FolderCard";
 import type { Folder, Snippet } from "@shared/schema";
+import type { CardSizeKey } from "@shared/constants";
+import { CARD_SIZES, FOLDER_SIZE_RATIO } from "@shared/constants";
 
 interface CanvasProps {
   folders?: Folder[];
@@ -13,6 +15,7 @@ interface CanvasProps {
   gridMode?: boolean;
   gridSize?: number;
   snapToGrid?: boolean;
+  cardSize?: CardSizeKey;
   onFolderOpen: (folder: Folder) => void;
   onSnippetEdit: (snippet: Snippet) => void;
   onContextMenu: (e: React.MouseEvent, item: Folder | Snippet, type: 'folder' | 'snippet') => void;
@@ -29,12 +32,16 @@ export default function Canvas({
   gridMode = false,
   gridSize = 20,
   snapToGrid = true,
+  cardSize = 'normal',
   onFolderOpen,
   onSnippetEdit,
   onContextMenu,
   onUpdateFolder,
   onUpdateSnippet,
 }: CanvasProps) {
+  const snippetSize = CARD_SIZES[cardSize];
+  const folderWidth = Math.round(snippetSize.width * FOLDER_SIZE_RATIO);
+  const folderHeight = Math.round(snippetSize.height * FOLDER_SIZE_RATIO);
   const [draggedItem, setDraggedItem] = useState<{ id: number; type: 'folder' | 'snippet' } | null>(null);
   const [dragPosition, setDragPosition] = useState<{ x: number; y: number } | null>(null);
   const canvasRef = useRef<HTMLDivElement | null>(null);
@@ -166,6 +173,7 @@ export default function Canvas({
               onContextMenu={onContextMenu}
               onDrag={handleItemDrag}
               isDragging={draggedItem?.id === folder.id && draggedItem?.type === 'folder'}
+              cardSize={cardSize}
             />
           ))}
           
@@ -179,6 +187,7 @@ export default function Canvas({
               onDrag={handleItemDrag}
               isDragging={draggedItem?.id === snippet.id && draggedItem?.type === 'snippet'}
               isSelected={selectedSnippet?.id === snippet.id}
+              cardSize={cardSize}
             />
           ))}
           
@@ -191,8 +200,8 @@ export default function Canvas({
                 style={{
                   left: `${dragPosition.x}px`,
                   top: `${dragPosition.y}px`,
-                  width: draggedItem.type === 'folder' ? '200px' : '224px',
-                  height: draggedItem.type === 'folder' ? '120px' : '160px',
+                  width: draggedItem.type === 'folder' ? `${folderWidth}px` : `${snippetSize.width}px`,
+                  height: draggedItem.type === 'folder' ? `${folderHeight}px` : `${snippetSize.height}px`,
                 }}
                 data-testid="drag-placeholder"
               />

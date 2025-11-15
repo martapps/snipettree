@@ -10,12 +10,17 @@ import ColorPicker from "@/components/ColorPicker";
 import FolderSelector from "@/components/FolderSelector";
 import { useToast } from "@/hooks/use-toast";
 import { useSnippets } from "@/hooks/useSnippets";
+import { useProject } from "@/hooks/useProject";
 import type { Folder, Snippet } from "@shared/schema";
 
 export default function Home() {
   const { id } = useParams<{ id?: string }>();
   const projectId = id ? parseInt(id) : 1; // Default project for demo
   const { toast } = useToast();
+
+  // Project and data hooks
+  const { settings, updateSettings } = useProject(projectId);
+  const cardSize = settings.cardSize || 'normal';
 
   // State management
   const [selectedFolder, setSelectedFolder] = useState<Folder | null>(null);
@@ -406,6 +411,7 @@ export default function Home() {
           gridMode={gridMode}
           gridSize={gridSize}
           snapToGrid={snapToGrid}
+          cardSize={cardSize}
           onFolderOpen={handleFolderOpen}
           onSnippetEdit={handleEditSnippet}
           onContextMenu={handleContextMenu}
@@ -417,6 +423,14 @@ export default function Home() {
       <SettingsPanel
         isOpen={showSettings}
         onClose={() => setShowSettings(false)}
+        projectSettings={settings}
+        onSaveSettings={async (newSettings) => {
+          await updateSettings(newSettings);
+          toast({
+            title: "Settings Saved",
+            description: "Your settings have been updated successfully.",
+          });
+        }}
       />
 
       {editingSnippet && (
@@ -568,6 +582,7 @@ export default function Home() {
             ? (colorPicker.item as Snippet).color 
             : (colorPicker.item as Folder).color || '#3B82F6'
           }
+          colorPalette={settings.colorPalette}
           onSelectColor={(color) => {
             if (colorPicker.type === 'folder') {
               updateFolder.mutate({ id: colorPicker.item.id, color });

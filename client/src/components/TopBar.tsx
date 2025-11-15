@@ -34,6 +34,9 @@ interface TopBarProps {
   onGridModeChange?: (enabled: boolean) => void;
   gridSize?: number;
   onGridSizeChange?: (size: number) => void;
+  snapToGrid?: boolean;
+  onSnapChange?: (enabled: boolean) => void;
+  onInsert?: () => void;
   selectedSnippet?: any;
   onSnippetEdit?: () => void;
   onSnippetDelete?: () => void;
@@ -54,6 +57,9 @@ export default function TopBar({
   onGridModeChange,
   gridSize = 20,
   onGridSizeChange,
+  snapToGrid = true,
+  onSnapChange,
+  onInsert,
   selectedSnippet,
   onSnippetEdit,
   onSnippetDelete,
@@ -135,13 +141,69 @@ export default function TopBar({
           </div>
         </div>
         
-        {/* Right Section: Settings */}
+        {/* Right Section: Grid, Zoom, and Settings */}
         <div className="flex items-center space-x-2">
+          {/* Grid Controls */}
+          <Button
+            size="sm"
+            variant={gridMode ? "default" : "outline"}
+            onClick={() => onGridModeChange?.(!gridMode)}
+            className={gridMode ? "bg-blue-500 hover:bg-blue-600 text-white" : ""}
+            data-testid="button-grid-toggle"
+          >
+            <Grid className="w-4 h-4 mr-1" />
+            Grid
+          </Button>
+          {gridMode && (
+            <Select value={gridSize?.toString()} onValueChange={(value) => onGridSizeChange?.(parseInt(value))}>
+              <SelectTrigger className="w-24 h-8" data-testid="select-grid-size">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="10">Compact</SelectItem>
+                <SelectItem value="20">Normal</SelectItem>
+                <SelectItem value="30">Large</SelectItem>
+                <SelectItem value="40">X-Large</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
+          
+          <div className="h-6 w-px bg-gray-300 mx-1"></div>
+          
+          {/* Zoom Controls */}
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={onZoomOut}
+            disabled={zoom <= 10}
+            title="Zoom Out"
+            data-testid="button-zoom-out"
+          >
+            <ZoomOut className="w-4 h-4" />
+          </Button>
+          <span className="text-xs font-medium text-gray-700 min-w-10 text-center">
+            {zoom}%
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={onZoomIn}
+            disabled={zoom >= 250}
+            title="Zoom In"
+            data-testid="button-zoom-in"
+          >
+            <ZoomIn className="w-4 h-4" />
+          </Button>
+          
+          <div className="h-6 w-px bg-gray-300 mx-1"></div>
+          
+          {/* Settings Button */}
           <Button
             size="sm"
             variant="ghost"
             onClick={onToggleSettings}
             title="Settings"
+            data-testid="button-settings"
           >
             <Settings className="w-4 h-4" />
           </Button>
@@ -179,126 +241,62 @@ export default function TopBar({
             {/* Canvas View Mode */}
             <div className="flex items-center space-x-2">
               <span className="text-sm text-gray-600">Canvas View</span>
-              <Button size="sm" variant="default" className="bg-blue-500 hover:bg-blue-600">
+              <Button 
+                size="sm" 
+                variant={snapToGrid ? "default" : "outline"}
+                onClick={() => onSnapChange?.(!snapToGrid)}
+                className={snapToGrid ? "bg-blue-500 hover:bg-blue-600" : ""}
+                data-testid="button-snap-toggle"
+              >
                 <Grid className="w-3 h-3 mr-1" />
                 Snap
               </Button>
-              <Button size="sm" variant="outline">
+              <Button 
+                size="sm" 
+                variant="outline"
+                onClick={onInsert}
+                data-testid="button-insert"
+              >
                 <Plus className="w-3 h-3 mr-1" />
                 Insert
               </Button>
             </div>
           </div>
 
-          {/* Right: Context-Sensitive Actions & Canvas Settings */}
-          <div className="flex items-center space-x-4">
+          {/* Right: Context-Sensitive Actions */}
+          <div className="flex items-center space-x-2">
             {/* Context-Sensitive Snippet Actions */}
             {selectedSnippet && (
-              <>
-                <div className="flex items-center space-x-1">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={onSnippetEdit}
-                    title="Edit Snippet"
-                  >
-                    <Edit className="w-3 h-3" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={onSnippetDuplicate}
-                    title="Duplicate Snippet"
-                  >
-                    <Copy className="w-3 h-3" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={onSnippetDelete}
-                    title="Delete Snippet"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </Button>
-                </div>
-                <div className="h-4 w-px bg-gray-300"></div>
-              </>
+              <div className="flex items-center space-x-1">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={onSnippetEdit}
+                  title="Edit Snippet"
+                  data-testid="button-edit-snippet"
+                >
+                  <Edit className="w-3 h-3" />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={onSnippetDuplicate}
+                  title="Duplicate Snippet"
+                  data-testid="button-duplicate-snippet"
+                >
+                  <Copy className="w-3 h-3" />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={onSnippetDelete}
+                  title="Delete Snippet"
+                  data-testid="button-delete-snippet"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </Button>
+              </div>
             )}
-
-            {/* Grid Controls */}
-            <div className="flex items-center space-x-2">
-              <Button
-                size="sm"
-                variant={gridMode ? "default" : "outline"}
-                onClick={() => onGridModeChange?.(!gridMode)}
-                className="bg-blue-500 hover:bg-blue-600 text-white"
-              >
-                <Grid className="w-3 h-3 mr-1" />
-                Grid
-              </Button>
-              {gridMode && (
-                <Select value={gridSize?.toString()} onValueChange={(value) => onGridSizeChange?.(parseInt(value))}>
-                  <SelectTrigger className="w-20 h-7">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="10">Compact</SelectItem>
-                    <SelectItem value="20">Normal</SelectItem>
-                    <SelectItem value="30">Large</SelectItem>
-                    <SelectItem value="40">X-Large</SelectItem>
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-
-            {/* Zoom Controls */}
-            <div className="flex items-center space-x-1">
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={onZoomOut}
-                disabled={zoom <= 10}
-              >
-                <ZoomOut className="w-3 h-3" />
-              </Button>
-              <span className="text-xs font-medium text-gray-700 min-w-10 text-center">
-                {zoom}%
-              </span>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={onZoomIn}
-                disabled={zoom >= 250}
-              >
-                <ZoomIn className="w-3 h-3" />
-              </Button>
-            </div>
-
-            {/* Additional Controls */}
-            <div className="flex items-center space-x-1">
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={onRepaginate}
-                title="Repaginate"
-              >
-                <RotateCcw className="w-3 h-3" />
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                title="Undo"
-              >
-                <Undo className="w-3 h-3" />
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                title="Redo"
-              >
-                <Redo className="w-3 h-3" />
-              </Button>
-            </div>
           </div>
         </div>
       </div>

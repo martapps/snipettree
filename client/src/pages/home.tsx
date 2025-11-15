@@ -25,6 +25,7 @@ export default function Home() {
   const [showSettings, setShowSettings] = useState(false);
   const [gridMode, setGridMode] = useState(false);
   const [gridSize, setGridSize] = useState(20);
+  const [snapToGrid, setSnapToGrid] = useState(true);
   const [editingSnippet, setEditingSnippet] = useState<Snippet | null>(null);
   const [contextMenu, setContextMenu] = useState<{
     x: number;
@@ -309,6 +310,20 @@ export default function Home() {
         onGridModeChange={setGridMode}
         gridSize={gridSize}
         onGridSizeChange={setGridSize}
+        snapToGrid={snapToGrid}
+        onSnapChange={setSnapToGrid}
+        onInsert={() => {
+          // Create new snippet at root or in selected folder
+          const targetFolderId = selectedFolder?.id || null;
+          const count = (snippets ?? []).filter(s => s.folderId === targetFolderId).length;
+          createSnippet.mutate({
+            projectId,
+            folderId: targetFolderId,
+            title: "New Snippet",
+            content: "",
+            position: count,
+          });
+        }}
         selectedSnippet={selectedSnippet}
         onSnippetEdit={handleSnippetEditFromTopBar}
         onSnippetDelete={handleSnippetDelete}
@@ -353,6 +368,7 @@ export default function Home() {
           zoom={zoom}
           gridMode={gridMode}
           gridSize={gridSize}
+          snapToGrid={snapToGrid}
           onFolderOpen={handleFolderOpen}
           onSnippetEdit={handleEditSnippet}
           onContextMenu={handleContextMenu}

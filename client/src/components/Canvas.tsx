@@ -1,7 +1,5 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useDrop } from "react-dnd";
-import { Button } from "@/components/ui/button";
-import { Grid, List, Plus } from "lucide-react";
 import SnippetCard from "./SnippetCard";
 import FolderCard from "./FolderCard";
 import type { Folder, Snippet } from "@shared/schema";
@@ -14,6 +12,7 @@ interface CanvasProps {
   zoom: number;
   gridMode?: boolean;
   gridSize?: number;
+  snapToGrid?: boolean;
   onFolderOpen: (folder: Folder) => void;
   onSnippetEdit: (snippet: Snippet) => void;
   onContextMenu: (e: React.MouseEvent, item: Folder | Snippet, type: 'folder' | 'snippet') => void;
@@ -29,15 +28,15 @@ export default function Canvas({
   zoom,
   gridMode = false,
   gridSize = 20,
+  snapToGrid = true,
   onFolderOpen,
   onSnippetEdit,
   onContextMenu,
   onUpdateFolder,
   onUpdateSnippet,
 }: CanvasProps) {
-  const [snapToGrid, setSnapToGrid] = useState(true);
   const [draggedItem, setDraggedItem] = useState<{ id: number; type: 'folder' | 'snippet' } | null>(null);
-  const canvasRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement | null>(null);
 
   // Filter items based on selected folder OR selected snippet
   const visibleFolders = selectedFolder 
@@ -96,46 +95,12 @@ export default function Canvas({
 
   return (
     <main className="flex-1 flex flex-col overflow-hidden">
-      {/* Canvas Toolbar */}
-      <div className="bg-white border-b border-gray-200 px-4 py-2 flex items-center justify-between">
-        <div className="flex items-center space-x-4">
-          <span className="text-sm font-medium text-gray-700">Canvas View</span>
-          <div className="flex items-center space-x-2">
-            <Button
-              size="sm"
-              variant={snapToGrid ? "default" : "outline"}
-              onClick={() => setSnapToGrid(!snapToGrid)}
-            >
-              <Grid className="w-4 h-4 mr-1" />
-              Snap
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-            >
-              <Plus className="w-4 h-4 mr-1" />
-              Insert
-            </Button>
-          </div>
-        </div>
-        
-        <div className="flex items-center space-x-3">
-          <span className="text-xs text-gray-500">{itemCount} items</span>
-          {gridMode && (
-            <span className="text-xs text-gray-500">Grid: {gridSize}px</span>
-          )}
-          <span className="text-xs text-gray-500">
-            Snap: {snapToGrid ? 'On' : 'Off'}
-          </span>
-        </div>
-      </div>
-      
       {/* Infinite Canvas */}
       <div 
-        ref={(node) => {
+        ref={useCallback((node: HTMLDivElement | null) => {
           canvasRef.current = node;
           drop(node);
-        }}
+        }, [drop])}
         className={`flex-1 overflow-auto corkboard-texture relative ${
           gridMode ? 'canvas-grid' : ''
         }`}

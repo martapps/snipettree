@@ -122,6 +122,7 @@ export default function EditSnippetModal({ snippet, onSave, onClose }: EditSnipp
             <div
               className="p-4 h-96 bg-white overflow-y-auto focus:outline-none"
               contentEditable
+              dir="ltr"
               dangerouslySetInnerHTML={{ __html: content }}
               onInput={(e) => setContent(e.currentTarget.innerHTML)}
               suppressContentEditableWarning

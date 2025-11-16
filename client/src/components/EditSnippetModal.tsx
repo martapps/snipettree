@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +15,15 @@ export default function EditSnippetModal({ snippet, onSave, onClose }: EditSnipp
   const [content, setContent] = useState(snippet.content);
   const [saving, setSaving] = useState(false);
   const [wordCount, setWordCount] = useState(0);
+  const editorRef = useRef<HTMLDivElement>(null);
+
+  // Initialize editor content
+  useEffect(() => {
+    if (editorRef.current) {
+      editorRef.current.innerHTML = snippet.content;
+      setContent(snippet.content); // Keep state in sync
+    }
+  }, [snippet.content, snippet.id]);
 
   useEffect(() => {
     // Calculate word count
@@ -120,10 +129,10 @@ export default function EditSnippetModal({ snippet, onSave, onClose }: EditSnipp
             
             {/* Editor Content Area */}
             <div
+              ref={editorRef}
               className="p-4 h-96 bg-white overflow-y-auto focus:outline-none"
               contentEditable
               dir="ltr"
-              dangerouslySetInnerHTML={{ __html: content }}
               onInput={(e) => setContent(e.currentTarget.innerHTML)}
               suppressContentEditableWarning
             />

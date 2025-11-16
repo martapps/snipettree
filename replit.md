@@ -155,3 +155,12 @@ The build process creates a single deployable package with both frontend and bac
 - ✓ **Smart Detection**: Lasso only triggers when mouse moves >5px (prevents accidental lasso on clicks)
 - ✓ **Card Dimensions**: Uses CARD_SIZES and FOLDER_SIZE_RATIO for accurate hit testing
 - ℹ️ **Known Limitation**: Canvas background clicks may occasionally be blocked by react-dnd draggable overlays in complex scenarios, but works in majority of cases
+
+### Text Editor RTL Bug Fix (November 2025)
+- ✓ **Root Cause**: Combination of `dangerouslySetInnerHTML` with `dir="ltr"` caused browser to reverse text character-by-character
+- ✓ **Solution**: Removed `dangerouslySetInnerHTML`, implemented ref-based content initialization via `useRef` and `useEffect`
+- ✓ **Implementation**: Editor content set with `editorRef.current.innerHTML = snippet.content` on mount and snippet changes
+- ✓ **State Sync**: Added `setContent(snippet.content)` in initialization effect to keep save payload synchronized
+- ✓ **Text Direction**: Retained `dir="ltr"` attribute to force left-to-right text display
+- ✓ **Testing**: End-to-end verified text saves correctly (not reversed) and editor loads existing content on reopen
+- ✓ **Files Modified**: client/src/components/EditSnippetModal.tsx
